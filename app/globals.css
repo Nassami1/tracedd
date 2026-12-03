@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-bg: #e9efc0;
+  --color-surface-soft: #b4e197;
+  --color-accent: #83bd75;
+  --color-accent-strong: #4e944f;
+  --color-surface: #f7f9e9;
+  --color-surface-raised: #fbfcef;
+  --color-text: #1e2b1d;
+  --color-text-muted: #52634d;
+  --color-border: rgba(48, 86, 43, 0.16);
+  --radius-card: 16px;
+  --radius-control: 12px;
+  --content-max-width: 1440px;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.shell { width: min(var(--content-max-width), calc(100% - 48px)); margin-inline: auto; }
+@media (max-width: 767px) { .shell { width: calc(100% - 32px); } }
+
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: 1rem 1.1rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.4rem 0.95rem;
+  border-radius: var(--radius-control);
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+.btn:hover { filter: brightness(0.97); }
+.btn:focus-visible { outline: 2px solid var(--color-accent-strong); outline-offset: 2px; }
+.btn:disabled { opacity: 0.55; }
+.btn-primary { background: var(--color-accent-strong); color: #f7f9e9; }
+.btn-secondary { background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border); }
+.btn-soft { background: var(--color-surface-soft); color: var(--color-text); }
+
+.field {
+  width: 100%;
+  min-height: 44px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  padding: 0.45rem 0.8rem;
+}
+.field:focus { outline: 2px solid var(--color-accent-strong); outline-offset: 1px; }
+
+.link { color: #245c28; text-decoration: underline; text-underline-offset: 2px; }
+.link:hover { color: #163c19; }
+.link:focus-visible { outline: 2px solid var(--color-accent-strong); outline-offset: 2px; }
+
+.dash {
+  display: grid;
+  gap: 1.25rem;
+}
+@media (min-width: 1024px) {
+  .dash { grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); align-items: start; }
+}

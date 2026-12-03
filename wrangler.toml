@@ -1,0 +1,12 @@
+name = "tracedd-telegram-bot"
+main = "workers/telegram-webhook.ts"
+compatibility_date = "2026-11-01"
+
+# Public web app URL (Vercel). Update after the Vercel deploy.
+[vars]
+APP_BASE_URL = "https://tracedd.vercel.app"
+BRAND_NAME = "TraceDD"
+
+# Secrets (do NOT put them here). Set with:
+#   wrangler secret put TELEGRAM_BOT_TOKEN
+#   wrangler secret put TELEGRAM_WEBHOOK_SECRET
