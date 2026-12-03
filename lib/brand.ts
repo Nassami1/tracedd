@@ -11,7 +11,7 @@ export function publicLinks(): PublicLink[] {
     { label: "Contest", href: process.env.CONTEST_URL?.trim() || "" },
     { label: "Builder Kit", href: process.env.BUILDER_KIT_URL?.trim() || "https://faint-thicket-5vqq.here.now/index.html" },
     { label: "Docs", href: docs },
-    { label: "GitHub", href: process.env.GITHUB_URL?.trim() || "" },
+    { label: "GitHub", href: process.env.GITHUB_URL?.trim() || "https://github.com/Nassami1/tracedd" },
     { label: "Telegram", href: user ? `https://t.me/${user}` : "" },
   ];
   return rows.map((row) => ({ ...row, pending: !row.href }));
