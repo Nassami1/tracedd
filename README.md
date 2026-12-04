@@ -1,5 +1,7 @@
 # TraceDD
 
+<img width="2000" height="475" alt="TraceDD" src="https://github.com/user-attachments/assets/088edbc0-c79c-46ce-af17-604097a8b9eb" />
+
 Cited due diligence for long-tail Solana tokens. Paste a mint or ticker and TraceDD calls the CoinGecko API, then returns a one-page memo where every figure links to the response it came from.
 
 This project was built for the CoinGecko Long Tail Solana hackathon, AI Agents track, December 2026. It is informational only and is not financial advice.
