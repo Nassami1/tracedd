@@ -1,6 +1,15 @@
 # TraceDD
 
-Cited due diligence for long-tail Solana tokens. Paste a mint or ticker and TraceDD calls the CoinGecko API, then returns a one-page memo where every figure links to the response it came from.
+<img width="2000" height="475" alt="Collage (5)" src="https://github.com/user-attachments/assets/088edbc0-c79c-46ce-af17-604097a8b9eb" />
+
+
+
+# website 
+
+# Telegram bot
+
+# about TraceDD
+Cited due diligence for long tail Solana tokens. Paste a mint or ticker and TraceDD calls the CoinGecko API, then returns a one page memo where every figure links to the response it came from.
 
 This project was built for the CoinGecko Long Tail Solana hackathon, AI Agents track, December 2026. It is informational only and is not financial advice.
 
@@ -28,8 +37,8 @@ This project was built for the CoinGecko Long Tail Solana hackathon, AI Agents t
 - Next.js 14, React 18, TypeScript.
 - Tailwind CSS.
 - CoinGecko Pro API, Onchain endpoints with network id `solana`.
-- Telegram Bot API (long polling locally, webhook on Cloudflare Workers).
-- Vercel for the web app, Cloudflare Workers for the Telegram webhook.
+- Telegram Bot API. Long polling locally (`npm run bot`). Production webhook is `POST /api/telegram/webhook` on the same Vercel app. Cloudflare Workers is an optional second host.
+- Vercel for the web app.
 
 ## Requirements
 
@@ -69,9 +78,9 @@ Open `http://localhost:3000` for the landing page and `http://localhost:3000/app
 | `TELEGRAM_WEBHOOK_SECRET` | No | Optional shared secret for Telegram `setWebhook`. Set the same value in Vercel and in the `setWebhook` call. |
 | `TELEGRAM_BOT_USERNAME` | No | Username without `@`. Defaults to `TraceDDRadarBot`. Used for the `https://t.me/<username>` link. |
 | `DOCS_URL` | No | Public GitBook URL. Empty uses the in-app `/docs` pages. |
-| `GITHUB_URL` | No | Public repository URL. Empty shows Not set yet. |
-| `CONTEST_URL` | No | Contest listing URL. Empty shows Not set yet. |
-| `BUILDER_KIT_URL` | No | Long Tail Builder Kit URL. |
+| `GITHUB_URL` | No | Public repository URL. Empty uses `https://github.com/Nassami1/tracedd`. |
+| `CONTEST_URL` | No | Contest listing URL. Not shown in the header or footer. |
+| `BUILDER_KIT_URL` | No | Long Tail Builder Kit URL. Not shown in the header or footer. |
 | `LLM_PROVIDER`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | No | Reserved. The memo is rule-based and does not require a model key. |
 
 ## Scripts
@@ -79,7 +88,7 @@ Open `http://localhost:3000` for the landing page and `http://localhost:3000/app
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Start the development server. |
-| `npm run build` | Production build. Also used by Vercel. |
+| `npm run build` | Production build. Also used by Vercel. Stop `npm run dev` first. Both write to `.next`. |
 | `npm start` | Serve the production build. |
 | `npm test` | Run the decision, quote gap, and citation checks in `lib/rules.test.ts`. |
 | `npm run fixtures` | Refresh `lib/fixtures` from the live CoinGecko API. Needs `COINGECKO_API_KEY`. |
@@ -140,88 +149,9 @@ The memo is filled from API fields by deterministic rules. There is no model in 
 
 ## Telegram bot
 
-The bot runs inside the same Vercel deployment. No separate server is needed.
 
-The webhook route is `POST /api/telegram/webhook`. It uses `TELEGRAM_BOT_TOKEN` from the Vercel environment variables and the same `runCheck` function as `POST /api/check`.
+  `https://t.me/TraceDDRadarBot` 
 
-- `/start` explains the bot and gives an example.
-- `/check <mint or ticker>` returns the decision, risk lines, price, liquidity, top-10 share, and a link to `/app`.
-
-The site header and footer link to `https://t.me/TraceDDRadarBot` by default. Set `TELEGRAM_BOT_USERNAME` in Vercel to change it.
-
-Local polling for development:
-
-```bash
-npm run bot
-```
-
-This polls Telegram when `TELEGRAM_BOT_TOKEN` is set. Do not run it at the same time as the webhook, or stop the webhook first with `deleteWebhook`.
-
-Cloudflare Workers alternative:
-
-- The repository also includes `workers/telegram-webhook.ts` and `wrangler.toml`.
-- Use it only if you prefer the bot on Cloudflare instead of Vercel. The Vercel webhook above is the default setup. See Deploy the Telegram bot to Cloudflare Workers below.
-
-## Deploy to Vercel
-
-The repository includes `vercel.json` with the Next.js build settings and extended timeouts for the API routes.
-
-1. Push this repository to GitHub.
-2. In Vercel, select New Project and import the repository.
-3. Keep the framework preset as Next.js. The build command is `npm run build`.
-4. Add the environment variables, at minimum `COINGECKO_API_KEY` and `TELEGRAM_BOT_TOKEN`. Also set `BASE_URL` to the production URL, for example `https://tracedd.vercel.app`. Optionally set `TELEGRAM_WEBHOOK_SECRET` to a random string.
-5. Deploy. The checker is at `/app`, the docs are at `/docs`, and the Telegram webhook is at `/api/telegram/webhook`.
-6. Connect Telegram to the Vercel webhook. Replace `<BOT_TOKEN>`, `<APP_URL>`, and `<SECRET>`:
-
-```bash
-curl "https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=<APP_URL>/api/telegram/webhook&secret_token=<SECRET>"
-```
-
-For example, if the app is at `https://tracedd.vercel.app` and the secret is `abc123`:
-
-```bash
-curl "https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://tracedd.vercel.app/api/telegram/webhook&secret_token=abc123"
-```
-
-7. Open Telegram and send `/check BONK` to @TraceDDRadarBot.
-
-Useful optional variables on Vercel: `BRAND_NAME`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`, `DOCS_URL`, `GITHUB_URL`, `CONTEST_URL`, `DEMO_MODE`.
-
-## Deploy the Telegram bot to Cloudflare Workers
-
-Prerequisites: the web app deployed on Vercel, a Telegram bot token, and `wrangler` installed.
-
-1. Install the CLI:
-
-```bash
-npm install -g wrangler
-wrangler login
-```
-
-2. Set the Worker secrets:
-
-```bash
-wrangler secret put TELEGRAM_BOT_TOKEN
-wrangler secret put TELEGRAM_WEBHOOK_SECRET
-```
-
-3. Edit `wrangler.toml` and set `APP_BASE_URL` to the Vercel URL, for example `https://tracedd.vercel.app`.
-
-4. Deploy:
-
-```bash
-wrangler deploy
-```
-
-5. Note the Worker URL, for example `https://tracedd-telegram-bot.<account>.workers.dev`, then register it with Telegram. Replace `<BOT_TOKEN>` and `<WORKER_URL>`:
-
-```bash
-curl "https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=<WORKER_URL>/telegram/webhook&secret_token=<TELEGRAM_WEBHOOK_SECRET>"
-```
-
-6. Open Telegram and send `/check BONK` to the bot.
-
-To switch back to local polling during development, delete the webhook with `deleteWebhook` and run `npm run bot`.
 
 ## Project structure
 
