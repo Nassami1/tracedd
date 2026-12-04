@@ -1,6 +1,8 @@
 "use client";
 
 import { Cited } from "./Cited";
+import { ExplainButton } from "./ExplainButton";
+import { Scores } from "./Scores";
 import type { CheckResult } from "@/lib/types";
 import { explorerLinks } from "@/lib/parse";
 import { REASON_LABEL } from "@/lib/rules";
@@ -64,11 +66,14 @@ export function MemoView({
           </p>
         </div>
         <span className={`rounded-full px-3 py-1 text-sm font-semibold ${tone[result.decision]}`}>{result.decision}</span>
+        <Scores risk={result.risk} confidence={result.confidence} />
         {result.thin && <span className="rounded-full bg-[var(--color-surface-soft)] px-3 py-1 text-sm">Thin data</span>}
       </header>
       {!!result.reasons.length && (
         <p className="text-base text-[var(--color-text-muted)]">{result.reasons.map((reason) => REASON_LABEL[reason] || reason).join(" · ")}</p>
       )}
+      {result.confidence?.note && <p className="text-base">{result.confidence.note}</p>}
+      <ExplainButton memo={[result.name, result.decision, result.confidence?.note || "", ...result.sections.flatMap((section) => section.lines.map((line) => line.text))].join("\n")} />
       <div className="dash">
         <div className="space-y-4">
           {spark && (

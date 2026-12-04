@@ -1,5 +1,46 @@
 export type Decision = "PASS" | "CAUTION" | "FAIL";
 export type QuoteVerdict = "OK" | "FLAG" | "BLOCK";
+export type RiskLevel = "Low" | "Medium" | "High" | "Critical";
+export type ConfidenceLevel = "Low" | "Medium" | "High";
+
+export type Confidence = {
+  level: ConfidenceLevel;
+  pct: number;
+  missing: string[];
+  note: string;
+};
+
+export type SnapCite = { endpoint: string; fetchedAt: string };
+
+export type Snapshot = {
+  mint: string;
+  symbol: string;
+  at: string;
+  liquidity_usd: number | null;
+  top10_pct: number | null;
+  mintActive: boolean | null;
+  freezeActive: boolean | null;
+  pools: { address: string; volume24h: number | null }[];
+  sellShare: number | null;
+  cites: Partial<Record<"liquidity" | "top10" | "mint" | "freeze" | "pools" | "trades", SnapCite>>;
+};
+
+export type WatchRules = {
+  liquidityDrop: boolean;
+  liquidityDropPct: number;
+  top10: boolean;
+  top10Pct: number;
+  mintEnabled: boolean;
+  freezeEnabled: boolean;
+  newPool: boolean;
+  sellPressure: boolean;
+};
+
+export type WatchHit = {
+  rule: "liquidity_drop" | "top10" | "mint" | "freeze" | "new_pool" | "sell_pressure";
+  text: string;
+  fields: ("liquidity" | "top10" | "mint" | "freeze" | "pools" | "trades")[];
+};
 
 export type ToolResult<T = unknown> = {
   data: T | null;
@@ -49,6 +90,8 @@ export type ActionJson = {
     gap_bps: number;
     verdict: QuoteVerdict;
   };
+  risk?: RiskLevel;
+  confidence?: ConfidenceLevel;
 };
 
 export type CheckResult = {
@@ -59,6 +102,9 @@ export type CheckResult = {
   image: string | null;
   decision: Decision;
   reasons: string[];
+  risk: { level: RiskLevel };
+  confidence: Confidence;
+  snapshot?: Snapshot;
   thin: boolean;
   metrics: Metrics;
   facts: Fact[];
@@ -78,5 +124,25 @@ export type CompareResult = {
   b: CheckResult;
   rows: { label: string; a: Fact; b: Fact }[];
   verdict: Line;
+  sources: Cite[];
+};
+
+export type WalletHolding = {
+  mint: string;
+  symbol: string;
+  amount: string;
+  value: Line;
+  lines: Line[];
+  result: CheckResult;
+};
+
+export type WalletDigest = {
+  address: string;
+  empty: boolean;
+  note: string;
+  total: Line | null;
+  counts: Record<RiskLevel, number>;
+  holdings: WalletHolding[];
+  skipped: { mint: string; amount: string }[];
   sources: Cite[];
 };

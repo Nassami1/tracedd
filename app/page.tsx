@@ -22,6 +22,8 @@ export default function HomePage() {
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link className="btn btn-primary" href="/app">Check a Token</Link>
+            <Link className="btn btn-secondary" href="/wallet">Wallet digest</Link>
+            <Link className="btn btn-secondary" href="/watch">Watchlist</Link>
             <a className="btn btn-secondary" href={docs}>Explore Docs</a>
           </div>
         </div>

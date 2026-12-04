@@ -50,7 +50,7 @@ export async function POST(req: Request) {
     await sendMessage(
       token,
       chatId,
-      `${brand} checks a Solana token with the CoinGecko API and returns a decision you can open in the browser.\n\nExample: /check DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263\n\nInformational only. Not financial advice. Powered by CoinGecko API.`
+      `${brand} checks a Solana token with the CoinGecko API and returns a decision you can open in the browser.\n\nExample: /check DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263\n\nYour chat id is ${chatId}. Paste it on the Watch page to receive alerts.\n\nInformational only. Not financial advice. Powered by CoinGecko API.`
     );
     return Response.json({ ok: true });
   }

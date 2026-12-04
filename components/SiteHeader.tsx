@@ -21,6 +21,8 @@ export function SiteHeader({
       {github ? <a className={item} href={github}>GitHub</a> : <span className={`${item} opacity-70`} title="Set GITHUB_URL">GitHub</span>}
       <a className={item} href={docs}>Docs</a>
       {telegram ? <a className={item} href={telegram}>Telegram</a> : <span className={`${item} opacity-70`} title="Set TELEGRAM_BOT_USERNAME">Telegram</span>}
+      <Link className={item} href="/wallet" onClick={() => setOpen(false)}>Wallet</Link>
+      <Link className={item} href="/watch" onClick={() => setOpen(false)}>Watch</Link>
       <Link className="btn btn-primary" href="/app" onClick={() => setOpen(false)}>Open Dashboard</Link>
     </>
   );

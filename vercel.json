@@ -23,6 +23,15 @@
     },
     "app/api/telegram/webhook/route.ts": {
       "maxDuration": 60
+    },
+    "app/api/wallet/route.ts": {
+      "maxDuration": 60
+    },
+    "app/api/watch/route.ts": {
+      "maxDuration": 60
+    },
+    "app/api/explain/route.ts": {
+      "maxDuration": 30
     }
   },
   "headers": [

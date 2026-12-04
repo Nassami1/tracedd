@@ -17,8 +17,8 @@ import {
   tradePressure,
   type Peer,
 } from "./parse";
-import { decide, LIQUIDITY_FLOOR_USD, MOVE_PCT, stripUncited, TOP10_FLOOR_PCT } from "./rules";
-import type { ActionJson, CheckResult, Cite, CompareResult, Fact, Line, Section, ToolEvent, ToolResult } from "./types";
+import { confidenceFrom, decide, isStale, LIQUIDITY_FLOOR_USD, MOVE_PCT, riskFrom, stripUncited, TOP10_FLOOR_PCT } from "./rules";
+import type { ActionJson, CheckResult, Cite, CompareResult, Fact, Line, Section, SnapCite, ToolEvent, ToolResult } from "./types";
 
 const NA = "data unavailable";
 
@@ -129,6 +129,7 @@ export function buildMemo(input: {
     decision = ruled.decision;
     reasons = ruled.reasons;
   }
+  const risk = { level: riskFrom(decision, reasons) };
 
   const security: Line[] = [];
   const liquidityLines: Line[] = [];
@@ -372,6 +373,18 @@ export function buildMemo(input: {
   }
 
   const known = new Set(sources.map((s) => s.id));
+  const confidence = confidenceFrom({
+    security: input.info.data != null,
+    holders: top10 != null || holderCount != null,
+    liquidity: liquidity != null,
+    ohlcv: candles.length > 0,
+    pools: pools.length > 0,
+    stale: isStale(input.token.meta.fetchedAt || input.info.meta.fetchedAt),
+  });
+  facts.push(fact("risk", "Risk", risk.level, null));
+  facts.push(fact("confidence", "Confidence", confidence.level, null));
+  const citeOf = (tool: ToolResult): SnapCite | undefined =>
+    tool.data == null ? undefined : { endpoint: tool.meta.endpoint, fetchedAt: tool.meta.fetchedAt };
   const sections: Section[] = [
     { id: "security", title: "Security", lines: stripUncited(security, known) },
     { id: "liquidity", title: "Liquidity", lines: stripUncited(liquidityLines, known) },
@@ -392,6 +405,8 @@ export function buildMemo(input: {
     metrics,
     sources: sources.map((s) => ({ label: s.label, endpoint: s.endpoint, fetched_at: s.fetchedAt })),
     quote_check: null,
+    risk: risk.level,
+    confidence: confidence.level,
   };
 
   return {
@@ -402,6 +417,27 @@ export function buildMemo(input: {
     image,
     decision,
     reasons,
+    risk,
+    confidence,
+    snapshot: {
+      mint: input.mint,
+      symbol: symbol || input.mint.slice(0, 4),
+      at: new Date().toISOString(),
+      liquidity_usd: liquidity,
+      top10_pct: top10,
+      mintActive: mintOn,
+      freezeActive: freezeOn,
+      pools: pools.filter((pool) => pool.address).map((pool) => ({ address: pool.address, volume24h: pool.volume24h })),
+      sellShare: pressure && pressure.buys + pressure.sells > 0 ? pressure.sells / (pressure.buys + pressure.sells) : null,
+      cites: {
+        liquidity: citeOf(liqTool),
+        top10: citeOf(input.info),
+        mint: citeOf(input.info),
+        freeze: citeOf(input.info),
+        pools: citeOf(input.pools),
+        trades: citeOf(input.trades),
+      },
+    },
     thin,
     metrics,
     facts,
@@ -460,6 +496,8 @@ export function telegramText(result: CheckResult, base: string): string {
   return [
     `${process.env.BRAND_NAME || "TraceDD"} ${result.symbol}`,
     `Decision: ${result.decision}`,
+    result.risk ? `Risk: ${result.risk.level}` : "",
+    result.confidence ? `Confidence: ${result.confidence.level} (${result.confidence.pct}%). ${result.confidence.note}` : "",
     ...risk.map((text) => `• ${text}`),
     result.thin ? "Thin data: treat this as incomplete." : "",
     `Price ${result.facts.find((fact) => fact.key === "price")?.display || "data unavailable"}`,

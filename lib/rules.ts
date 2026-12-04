@@ -1,4 +1,4 @@
-import type { Decision, QuoteVerdict } from "./types";
+import type { Confidence, Decision, QuoteVerdict, RiskLevel } from "./types";
 
 export const LIQUIDITY_FLOOR_USD = 10_000;
 export const TOP10_FLOOR_PCT = 50;
@@ -28,6 +28,49 @@ export function decide(flags: Flags): { decision: Decision; reasons: string[] } 
   if (flags.honeypot || core === 3) return { decision: "FAIL", reasons };
   if (core > 0 || flags.freezeActive) return { decision: "CAUTION", reasons };
   return { decision: "PASS", reasons };
+}
+
+/** Critical is FAIL. Two or more live flags on a CAUTION is High. One flag is Medium. PASS is Low. */
+export function riskFrom(decision: Decision, reasons: string[]): RiskLevel {
+  if (decision === "FAIL") return "Critical";
+  if (decision === "PASS") return "Low";
+  const live = reasons.filter((reason) => reason !== "insufficient_data").length;
+  return live >= 2 ? "High" : "Medium";
+}
+
+const CONFIDENCE_GAP: Record<"security" | "holders" | "liquidity" | "ohlcv" | "pools", string> = {
+  security: "security info is missing",
+  holders: "holder data is missing",
+  liquidity: "liquidity is missing",
+  ohlcv: "price history is missing",
+  pools: "pool data is missing",
+};
+
+export function isStale(iso: string | undefined, now = Date.now()): boolean {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(t)) return true;
+  return now - t > 6 * 60 * 60 * 1000;
+}
+
+/** Each present key field is 20 points. Stale data costs 20. High is a full fresh set. */
+export function confidenceFrom(input: {
+  security: boolean;
+  holders: boolean;
+  liquidity: boolean;
+  ohlcv: boolean;
+  pools: boolean;
+  stale: boolean;
+}): Confidence {
+  const keys = ["security", "holders", "liquidity", "ohlcv", "pools"] as const;
+  const present = keys.filter((key) => input[key]).length;
+  const pct = Math.max(0, present * 20 - (input.stale ? 20 : 0));
+  const missing = keys.filter((key) => !input[key]).map((key) => CONFIDENCE_GAP[key]);
+  if (input.stale) missing.push("the source data is stale");
+  const level = pct >= 100 ? "High" : pct >= 60 ? "Medium" : "Low";
+  const note = missing.length
+    ? `Confidence is ${level.toLowerCase()} because ${missing.join(", ")}.`
+    : "Confidence is high because the key fields are present.";
+  return { level, pct, missing, note };
 }
 
 export function quoteGap(market: number, quoted: number): { gap_bps: number; verdict: QuoteVerdict } {

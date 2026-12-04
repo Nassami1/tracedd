@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { buildMemo } from "./memo";
-import { decide, quoteGap, stripUncited } from "./rules";
+import { keepGrounded } from "./explain";
+import { decide, confidenceFrom, quoteGap, riskFrom, stripUncited } from "./rules";
+import { rankHoldings } from "./wallet";
+import { defaultRules, watchHits } from "./watch";
+import type { Snapshot } from "./types";
 import { authorityOn, changeFromCandles, classifyInput, explorerLinks, peersFrom, pickMint, type Candle } from "./parse";
 import type { ToolResult } from "./types";
 
@@ -93,6 +97,28 @@ const memo = buildMemo({
   tools: [],
 });
 assert.equal(memo.decision, "PASS");
+assert.equal(memo.risk.level, "Low");
+assert.equal(memo.confidence.level, "Medium");
+assert.ok(memo.confidence.missing.some((gap) => gap.includes("stale")));
+assert.equal(riskFrom("FAIL", ["honeypot"]), "Critical");
+assert.equal(riskFrom("CAUTION", ["mint_authority_active"]), "Medium");
+assert.equal(riskFrom("CAUTION", ["mint_authority_active", "liquidity_below_10k"]), "High");
+assert.equal(confidenceFrom({ security: true, holders: true, liquidity: true, ohlcv: true, pools: true, stale: false }).level, "High");
+assert.notEqual(confidenceFrom({ security: true, holders: false, liquidity: true, ohlcv: true, pools: true, stale: false }).level, "High");
+assert.equal(keepGrounded("Price is $1.25.", "The price is $1.25. It then jumped to $9."), "The price is $1.25.");
+assert.deepEqual(rankHoldings([{ value: null }, { value: 0.2 }, { value: 5 }, { value: 2 }]).map((row) => row.value), [5, 2]);
+
+function snap(over: Partial<Snapshot> = {}): Snapshot {
+  return { mint: "M", symbol: "T", at: "2026-12-04T00:00:00Z", liquidity_usd: 82_000, top10_pct: 30, mintActive: false, freezeActive: false, pools: [], sellShare: 0.4, cites: {}, ...over };
+}
+const rules = defaultRules();
+assert.equal(watchHits(null, snap(), rules).length, 0);
+assert.equal(watchHits(snap(), snap({ liquidity_usd: null }), rules).length, 0);
+assert.equal(watchHits(snap(), snap({ liquidity_usd: 54_000 }), rules)[0].rule, "liquidity_drop");
+assert.equal(watchHits(snap({ mintActive: null }), snap({ mintActive: true }), rules).length, 0);
+assert.equal(watchHits(snap(), snap({ mintActive: true }), rules)[0].rule, "mint");
+assert.equal(watchHits(snap(), snap({ top10_pct: 47 }), rules)[0].rule, "top10");
+assert.equal(watchHits(snap({ top10_pct: 45 }), snap({ top10_pct: 55 }), rules).length, 0);
 for (const section of [...memo.sections, { lines: memo.move.bullets }]) {
   for (const row of section.lines) if (/\d/.test(row.text)) assert.ok(row.cites.length > 0, row.text);
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { Cited } from "@/components/Cited";
+import { Scores } from "@/components/Scores";
 import { SourcesDrawer } from "@/components/SourcesDrawer";
 import type { CompareResult } from "@/lib/types";
 import { FormEvent, useState } from "react";
@@ -42,6 +43,11 @@ export function CompareForm() {
       {error && <p className="card bg-[#f3c7c3] text-[#6d1d1d]" role="alert">{error}</p>}
       {result && (
         <div className="card overflow-x-auto">
+          <div className="mb-3 flex flex-wrap gap-4">
+            <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">{result.a.symbol}</span> <Scores risk={result.a.risk} confidence={result.a.confidence} /></p>
+            <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">{result.b.symbol}</span> <Scores risk={result.b.risk} confidence={result.b.confidence} /></p>
+          </div>
+          <p className="mb-3 text-sm text-[var(--color-text-muted)]">{result.a.confidence?.note} {result.b.confidence?.note}</p>
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b">
