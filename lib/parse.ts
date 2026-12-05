@@ -106,27 +106,36 @@ export function poolsFrom(payload: unknown): PoolRow[] {
   });
 }
 
+function poolScore(pool: { reserve: number | null; volume24h: number | null }) {
+  return (pool.reserve ?? 0) + (pool.volume24h ?? 0);
+}
+
 export function pickMint(payload: unknown, ticker: string): string | null {
   const root = asObj(payload);
   const want = ticker.trim().toUpperCase();
-  const tokens = asArr(root.included)
-    .map(asObj)
-    .filter((item) => item.type === "token")
-    .map((item) => asObj(item.attributes))
-    .filter((attr) => String(attr.symbol || "").toUpperCase() === want)
-    .map((attr) => String(attr.address || ""))
-    .filter((addr) => addr && addr !== SOL_MINT);
-  const unique = [...new Set(tokens)];
-  if (unique.length === 1) return unique[0];
-  const pools = poolsFrom(payload);
-  if (unique.length > 1) {
-    const ranked = pools
-      .filter((pool) => unique.includes(pool.base))
-      .sort((a, b) => (b.reserve ?? -1) - (a.reserve ?? -1));
-    return ranked[0]?.base || unique[0];
+  const byAddr = new Map<string, boolean>();
+  for (const item of asArr(root.included)) {
+    const row = asObj(item);
+    if (row.type !== "token") continue;
+    const attr = asObj(row.attributes);
+    if (String(attr.symbol || "").toUpperCase() !== want) continue;
+    const addr = String(attr.address || "");
+    if (!addr || addr === SOL_MINT) continue;
+    byAddr.set(addr, Boolean(byAddr.get(addr)) || Boolean(String(attr.coingecko_coin_id || "")));
   }
-  const named = pools.find((pool) => pool.name.split("/")[0]?.trim().toUpperCase() === want && pool.base && pool.base !== SOL_MINT);
-  return named?.base || null;
+  const pools = poolsFrom(payload);
+  const unique = [...byAddr.keys()];
+  if (unique.length === 1) return unique[0];
+  if (unique.length > 1) {
+    const preferred = unique.filter((addr) => byAddr.get(addr));
+    const field = preferred.length ? preferred : unique;
+    const best = (addr: string) => pools.filter((pool) => pool.base === addr).reduce((n, pool) => Math.max(n, poolScore(pool)), 0);
+    return [...field].sort((a, b) => best(b) - best(a))[0];
+  }
+  const named = pools
+    .filter((pool) => pool.name.split("/")[0]?.trim().toUpperCase() === want && pool.base && pool.base !== SOL_MINT)
+    .sort((a, b) => poolScore(b) - poolScore(a));
+  return named[0]?.base || null;
 }
 
 export type Peer = {

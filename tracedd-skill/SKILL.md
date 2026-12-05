@@ -12,19 +12,19 @@ Use this skill when checking a Solana token, a pasted wallet, or a watchlist. Tr
 
 ## How to call it
 
-Start the server first. See the README Quickstart. The skill calls that server. `COINGECKO_API_KEY` never leaves it.
+Use the live server at `https://tracedd.vercel.app`. No install, no API key, no `npm run dev`.
 
 From the repo root:
 
-`npx tsx tracedd-skill/scripts/tracedd-client.ts BONK`
+`BASE_URL=https://tracedd.vercel.app npx tsx tracedd-skill/scripts/tracedd-client.ts BONK`
 
-`BASE_URL` defaults to `http://localhost:3000`. For a deployed app, set `BASE_URL` to that host before the command.
+The client POSTs `/api/check` on that host. Success is four lines: symbol and decision, Risk, Confidence, then stale or missing fields, or `Key fields present`.
 
-The client prints four lines. One run printed `Bonk PASS`, `Risk Low`, `Confidence Low 38%`, then the stale and missing fields. Later checks differ.
+Local dev is optional. Follow the README Quickstart (`npm install`, `.env.local`, `COINGECKO_API_KEY`, `npm run dev`). Without `BASE_URL` the client uses `http://localhost:3000`.
 
 - `POST /api/check` with `{ "q": "<mint or ticker>" }`
 - `POST /api/wallet` with `{ "address": "<base58>" }`
-- `POST /api/watch` with `{ "id", "chatId", "items" }`
+- `POST /api/watch` with `{ "id", "chatId", "items": [{ "query": "<mint or ticker>" }] }`
 - `GET /api/jupiter?mint=<mint>` for a 1 SOL quote
 
 ## Read next

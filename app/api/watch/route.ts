@@ -25,6 +25,6 @@ export async function POST(req: Request) {
   const items = Array.isArray(body.items) ? body.items.slice(0, 8) : [];
   if (!id) return Response.json({ error: "Missing watch id." }, { status: 400 });
   const ran = await runWatchItems(items, chatId, baseUrl(req));
-  await saveWatch({ id, chatId, items: ran.nextItems, updatedAt: new Date().toISOString() });
-  return Response.json({ telegram: ran.telegram, items: ran.items });
+  const persisted = await saveWatch({ id, chatId, items: ran.nextItems, updatedAt: new Date().toISOString() });
+  return Response.json({ telegram: ran.telegram, items: ran.items, persisted });
 }

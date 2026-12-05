@@ -12,20 +12,23 @@ const cors = {
   "Content-Type": "application/json",
 };
 
-function icon() {
-  return `${process.env.BASE_URL || "http://localhost:3000"}/logo.svg`;
+function baseUrl(req: Request) {
+  const configured = (process.env.BASE_URL || "").trim().replace(/\/$/, "");
+  if (configured) return configured;
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || "";
+  return host ? `https://${host}` : "";
 }
 
 export function OPTIONS() {
   return new Response(null, { status: 204, headers: cors });
 }
 
-async function payload(mint: string) {
-  const base = process.env.BASE_URL || "http://localhost:3000";
+async function payload(mint: string, req: Request) {
+  const base = baseUrl(req);
   if (!mint) {
     return {
       type: "action",
-      icon: icon(),
+      icon: `${base}/logo.svg`,
       title: "TraceDD",
       description: "Check a Solana mint. The traffic light is calculated from CoinGecko onchain data.",
       label: "Check",
@@ -43,7 +46,7 @@ async function payload(mint: string) {
   const why = result.reasons.map((reason) => REASON_LABEL[reason] || reason).join(". ");
   return {
     type: "completed",
-    icon: icon(),
+    icon: `${base}/logo.svg`,
     title: `${result.symbol} is ${result.decision}`,
     description: `${why || "No rule fired."} Cited memo: ${base}/app?q=${encodeURIComponent(result.mint)}`,
     label: result.decision,
@@ -53,7 +56,7 @@ async function payload(mint: string) {
 export async function GET(req: Request) {
   const mint = new URL(req.url).searchParams.get("mint") || "";
   try {
-    return Response.json(await payload(mint), { headers: cors });
+    return Response.json(await payload(mint, req), { headers: cors });
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : "Check failed." }, { status: 400, headers: cors });
   }
@@ -64,7 +67,7 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   const mint = String(url.searchParams.get("mint") || body?.data?.mint || body?.mint || "");
   try {
-    return Response.json(await payload(mint.trim()), { headers: cors });
+    return Response.json(await payload(mint.trim(), req), { headers: cors });
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : "Check failed." }, { status: 400, headers: cors });
   }

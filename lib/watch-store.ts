@@ -31,19 +31,31 @@ async function readAll(): Promise<StoredWatch[]> {
   }
 }
 
-async function writeAll(rows: StoredWatch[]) {
-  const kv = kvConfig();
-  if (kv) {
-    const res = await fetch(`${kv.url}/set/${KEY}`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${kv.token}`, "content-type": "application/json" },
-      body: JSON.stringify(rows),
-    });
-    if (!res.ok) throw new Error("Could not save the watchlist.");
-    return;
-  }
+function writeFile(rows: StoredWatch[]) {
   mkdirSync(join(process.cwd(), "data"), { recursive: true });
   writeFileSync(FILE, JSON.stringify(rows));
+}
+
+async function writeAll(rows: StoredWatch[]): Promise<boolean> {
+  const kv = kvConfig();
+  if (kv) {
+    try {
+      const res = await fetch(`${kv.url}/set/${KEY}`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${kv.token}`, "content-type": "application/json" },
+        body: JSON.stringify(rows),
+      });
+      if (res.ok) return true;
+    } catch {
+      // Disk below is the fallback when KV is down.
+    }
+  }
+  try {
+    writeFile(rows);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function loadWatch(id: string): Promise<StoredWatch | null> {
@@ -54,9 +66,9 @@ export async function listWatches(): Promise<StoredWatch[]> {
   return readAll();
 }
 
-export async function saveWatch(row: StoredWatch): Promise<void> {
+export async function saveWatch(row: StoredWatch): Promise<boolean> {
   const rows = await readAll();
   const next = rows.filter((item) => item.id !== row.id);
   next.push(row);
-  await writeAll(next);
+  return writeAll(next);
 }

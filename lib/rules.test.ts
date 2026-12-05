@@ -51,6 +51,22 @@ const mint = pickMint(
   "bonk",
 );
 assert.equal(mint, "BBB");
+assert.equal(
+  pickMint(
+    {
+      data: [
+        { attributes: { name: "BONK / SOL", reserve_in_usd: "10", volume_usd: { h24: "1" } }, relationships: { base_token: { data: { id: "solana_AAA" } }, dex: { data: { id: "raydium" } } } },
+        { attributes: { name: "BONK / USDC", reserve_in_usd: "99", volume_usd: { h24: "1" } }, relationships: { base_token: { data: { id: "solana_BBB" } }, dex: { data: { id: "orca" } } } },
+      ],
+      included: [
+        { type: "token", id: "solana_AAA", attributes: { address: "AAA", symbol: "BONK", coingecko_coin_id: "bonk" } },
+        { type: "token", id: "solana_BBB", attributes: { address: "BBB", symbol: "BONK" } },
+      ],
+    },
+    "BONK",
+  ),
+  "AAA",
+);
 assert.deepEqual(
   peersFrom(
     {

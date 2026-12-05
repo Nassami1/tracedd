@@ -9,7 +9,7 @@ All CoinGecko calls use `https://pro-api.coingecko.com/api/v3` and the header `x
 | `POST /api/quote-check` | `{ "mint", "quotedPriceUsd" }` | Gap versus the onchain price. Over 100 bps is FLAG. Over 300 is BLOCK. |
 | `GET /api/jupiter?mint=` | token mint | 1 SOL Jupiter quote: price impact, slippage, route |
 | `POST /api/wallet` | `{ "address" }` | Digest. No signature. |
-| `POST /api/watch` | `{ "id", "chatId", "items" }` | Saves the list, then checks up to 8 tokens |
+| `POST /api/watch` | `{ "id", "chatId", "items": [{ "query" }] }` | Saves the list, then checks up to 8 tokens. `query` is the mint or ticker. `persisted` is false when the list could not be stored |
 | `GET /api/watch?id=` | browser id | Saved watchlist |
 | `GET /api/cron/watch` | bearer `CRON_SECRET` when set | Checks saved lists, at most 24 tokens |
 | `POST /api/explain` | `{ "facts": [{ "key", "label", "display" }] }` | Optional comment. 503 if `LLM_API_KEY` is unset |

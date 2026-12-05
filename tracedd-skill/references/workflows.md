@@ -18,4 +18,4 @@
 1. The page creates `tracedd.watch.id` and loads `GET /api/watch?id=`.
 2. Adding a token and pressing Check calls `POST /api/watch`. The first snapshot does not alert.
 3. The user gets their chat id from `/start` on @TraceDDRadarBot.
-4. Production scheduling is the Vercel cron `0 8 * * *` on `/api/cron/watch`. Without KV credentials the list is `data/watchlist.json` on that machine.
+4. Production scheduling is the Vercel cron `0 8 * * *` on `/api/cron/watch`. The live server stores the list when `KV_REST_API_URL` and `KV_REST_API_TOKEN` are set. Otherwise `persisted` is false. A local server without those variables uses `data/watchlist.json`.

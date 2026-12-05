@@ -40,7 +40,7 @@ export async function runWatchItems(items: StoredItem[], chatId: string, base: s
   const nextItems: StoredItem[] = [];
   for (let index = 0; index < items.length; index++) {
     const item = items[index];
-    const query = String(item?.query || "").trim();
+    const query = String(item?.query || (item as { q?: string }).q || "").trim();
     const rules: WatchRules = clampRules(item?.rules);
     const previous = item?.snapshot?.mint ? item.snapshot : null;
     if (index >= budget) {
