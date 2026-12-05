@@ -4,7 +4,7 @@ import { Cited } from "@/components/Cited";
 import { Scores } from "@/components/Scores";
 import { SourcesDrawer } from "@/components/SourcesDrawer";
 import { defaultRules } from "@/lib/watch";
-import type { Cite, Line, Snapshot, WatchRules } from "@/lib/types";
+import type { Cite, Confidence, Line, Snapshot, WatchRules } from "@/lib/types";
 import { FormEvent, useEffect, useState } from "react";
 
 type Item = { query: string; rules: WatchRules; snapshot: Snapshot | null };
@@ -15,7 +15,7 @@ type Row = {
   mint?: string;
   decision?: string;
   risk?: { level: "Low" | "Medium" | "High" | "Critical" };
-  confidence?: { level: "Low" | "Medium" | "High"; pct: number; missing: string[]; note: string };
+  confidence?: Confidence;
   alerts: { rule: string; line: Line }[];
   sources: Cite[];
 };
@@ -32,22 +32,41 @@ export function WatchForm() {
   const [pending, setPending] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const [id, setId] = useState("");
 
   useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
-      if (Array.isArray(saved.items)) {
-        setItems(saved.items.map((item: Item) => ({
-          query: String(item?.query || ""),
-          rules: { ...defaultRules(), ...(item?.rules || {}) },
-          snapshot: item?.snapshot || null,
-        })));
-      }
-      if (saved.chatId) setChatId(String(saved.chatId));
-    } catch {
-      /* keep the empty list */
+    let watchId = localStorage.getItem("tracedd.watch.id") || "";
+    if (!watchId) {
+      watchId = crypto.randomUUID();
+      localStorage.setItem("tracedd.watch.id", watchId);
     }
-    setReady(true);
+    setId(watchId);
+    fetch(`/api/watch?id=${encodeURIComponent(watchId)}`)
+      .then((res) => res.json())
+      .then((body) => {
+        const watch = body.watch;
+        if (watch?.items?.length) {
+          setItems(watch.items.map((item: Item) => ({
+            query: String(item?.query || ""),
+            rules: { ...defaultRules(), ...(item?.rules || {}) },
+            snapshot: item?.snapshot || null,
+          })));
+        }
+        if (watch?.chatId) setChatId(String(watch.chatId));
+        if (!watch?.items?.length) {
+          const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+          if (Array.isArray(saved.items)) {
+            setItems(saved.items.map((item: Item) => ({
+              query: String(item?.query || ""),
+              rules: { ...defaultRules(), ...(item?.rules || {}) },
+              snapshot: item?.snapshot || null,
+            })));
+          }
+          if (!watch?.chatId && saved.chatId) setChatId(String(saved.chatId));
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => setReady(true));
   }, []);
 
   useEffect(() => {
@@ -73,7 +92,7 @@ export function WatchForm() {
     const res = await fetch("/api/watch", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ chatId, items }),
+      body: JSON.stringify({ id, chatId, items }),
     });
     const body = await res.json().catch(() => ({}));
     setPending(false);
@@ -98,7 +117,7 @@ export function WatchForm() {
         Telegram chat id
         <input aria-label="Telegram chat id" value={chatId} onChange={(e) => setChatId(e.target.value)} placeholder="From /start on the bot" className="field mt-1" />
       </label>
-      <p className="text-sm text-[var(--color-text-muted)]">The list stays in this browser. The first check saves a baseline and does not alert. Later checks compare against that snapshot. Missing figures do not count as zero.</p>
+      <p className="text-sm text-[var(--color-text-muted)]">The list is saved on the server for this browser. A daily cron can check it while you are offline. The first check saves a baseline and does not alert. Missing figures do not count as zero.</p>
       {items.map((item, index) => (
         <section key={`${item.query}-${index}`} className="card space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">

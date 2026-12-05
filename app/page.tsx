@@ -1,12 +1,13 @@
 import { publicLinks } from "@/lib/brand";
+import { BookOpen, Coins, Droplets, LineChart, Search, Shield, Users, Wallet, Bell, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
-const checks = [
-  ["Token info", "Name, price, market cap, and volume from CoinGecko."],
-  ["Security", "Mint authority, freeze authority, honeypot flag, and GT score."],
-  ["Liquidity", "Aggregated liquidity and the deepest pool."],
-  ["Holders", "Holder count and top-10 share. Pool split only when a holder matches a pool."],
-  ["Price action", "Daily change, weekly candles, and the recent trade mix."],
+const checks: { icon: LucideIcon; title: string; body: string }[] = [
+  { icon: Shield, title: "Security", body: "Mint authority, freeze authority, honeypot flag, and GT score." },
+  { icon: Droplets, title: "Liquidity", body: "Aggregated liquidity and the deepest pool." },
+  { icon: Users, title: "Holders", body: "Holder count and top-10 share. Pool split only when a holder matches a pool." },
+  { icon: LineChart, title: "Price action", body: "Daily change, weekly candles, and the recent trade mix." },
+  { icon: Coins, title: "Token info", body: "Name, price, market cap, and volume from CoinGecko." },
 ];
 
 export default function HomePage() {
@@ -21,10 +22,10 @@ export default function HomePage() {
             Paste a mint or ticker. TraceDD calls the CoinGecko API and returns a memo you can open line by line.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link className="btn btn-primary" href="/app">Check a Token</Link>
-            <Link className="btn btn-secondary" href="/wallet">Wallet digest</Link>
-            <Link className="btn btn-secondary" href="/watch">Watchlist</Link>
-            <a className="btn btn-secondary" href={docs}>Explore Docs</a>
+            <Link className="btn btn-primary" href="/app"><Search size={18} aria-hidden /> Check a Token</Link>
+            <Link className="btn btn-secondary" href="/wallet"><Wallet size={18} aria-hidden /> Wallet digest</Link>
+            <Link className="btn btn-secondary" href="/watch"><Bell size={18} aria-hidden /> Watchlist</Link>
+            <a className="btn btn-secondary" href={docs}><BookOpen size={18} aria-hidden /> Explore Docs</a>
           </div>
         </div>
         <img src="/landing-gift.gif" alt="TraceDD dashboard preview" className="w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm" />
@@ -33,9 +34,10 @@ export default function HomePage() {
       <section className="mt-12">
         <h2 className="text-4xl font-semibold">What TraceDD checks</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          {checks.map(([title, body]) => (
+          {checks.map(({ icon: Icon, title, body }) => (
             <article key={title} className="card">
-              <h3 className="text-2xl font-semibold">{title}</h3>
+              <Icon size={22} aria-hidden className="text-[var(--color-accent-strong)]" />
+              <h3 className="mt-2 text-2xl font-semibold">{title}</h3>
               <p className="mt-1 text-[var(--color-text-muted)]">{body}</p>
             </article>
           ))}

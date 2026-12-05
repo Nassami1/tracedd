@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Bell, BookOpen, LayoutDashboard, Send, Wallet } from "lucide-react";
 import { useState } from "react";
 
 export function SiteHeader({
@@ -19,11 +20,11 @@ export function SiteHeader({
   const links = (
     <>
       {github ? <a className={item} href={github}>GitHub</a> : <span className={`${item} opacity-70`} title="Set GITHUB_URL">GitHub</span>}
-      <a className={item} href={docs}>Docs</a>
-      {telegram ? <a className={item} href={telegram}>Telegram</a> : <span className={`${item} opacity-70`} title="Set TELEGRAM_BOT_USERNAME">Telegram</span>}
-      <Link className={item} href="/wallet" onClick={() => setOpen(false)}>Wallet</Link>
-      <Link className={item} href="/watch" onClick={() => setOpen(false)}>Watch</Link>
-      <Link className="btn btn-primary" href="/app" onClick={() => setOpen(false)}>Open Dashboard</Link>
+      <a className={item} href={docs}><BookOpen size={16} aria-hidden /> Docs</a>
+      {telegram ? <a className={item} href={telegram}><Send size={16} aria-hidden /> Telegram</a> : <span className={`${item} opacity-70`} title="Set TELEGRAM_BOT_USERNAME">Telegram</span>}
+      <Link className={item} href="/wallet" onClick={() => setOpen(false)}><Wallet size={16} aria-hidden /> Wallet</Link>
+      <Link className={item} href="/watch" onClick={() => setOpen(false)}><Bell size={16} aria-hidden /> Watch</Link>
+      <Link className="btn btn-primary" href="/app" onClick={() => setOpen(false)}><LayoutDashboard size={16} aria-hidden /> Open Dashboard</Link>
     </>
   );
   return (

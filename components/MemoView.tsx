@@ -11,6 +11,7 @@ const tone = {
   PASS: "bg-[#d7efcf] text-[#1e4d28]",
   CAUTION: "bg-[#f3e2a8] text-[#5c4308]",
   FAIL: "bg-[#f3c7c3] text-[#6d1d1d]",
+  "INSUFFICIENT DATA": "bg-[#e7e3c2] text-[#3d3a28]",
 };
 
 export function MemoView({
@@ -73,7 +74,14 @@ export function MemoView({
         <p className="text-base text-[var(--color-text-muted)]">{result.reasons.map((reason) => REASON_LABEL[reason] || reason).join(" · ")}</p>
       )}
       {result.confidence?.note && <p className="text-base">{result.confidence.note}</p>}
-      <ExplainButton memo={[result.name, result.decision, result.confidence?.note || "", ...result.sections.flatMap((section) => section.lines.map((line) => line.text))].join("\n")} />
+      {!!result.confidence?.fields?.length && (
+        <ul className="flex flex-wrap gap-2 text-sm">
+          {result.confidence.fields.map((field) => (
+            <li key={field.field} className="rounded-full bg-[var(--color-surface-soft)] px-3 py-1">{field.field}: {field.state}</li>
+          ))}
+        </ul>
+      )}
+      <ExplainButton facts={result.facts.map((fact) => ({ key: fact.key, label: fact.label, display: fact.display }))} />
       <div className="dash">
         <div className="space-y-4">
           {spark && (

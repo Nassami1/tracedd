@@ -23,6 +23,21 @@ export function QuoteCheckBox({ mint }: { mint: string }) {
   const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [jup, setJup] = useState<{ priceImpact: string; slippageBps: string; route: string; inAmount: string; outAmount: string; endpoint: string; snippet: string } | null>(null);
+
+  async function jupiter() {
+    setBusy(true);
+    setError("");
+    setJup(null);
+    const res = await fetch(`/api/jupiter?mint=${encodeURIComponent(mint)}`);
+    const body = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (!res.ok) {
+      setError(body.error || "Jupiter quote failed.");
+      return;
+    }
+    setJup(body);
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -59,7 +74,16 @@ export function QuoteCheckBox({ mint }: { mint: string }) {
         <button disabled={busy || !price} className="btn btn-primary">
           {busy ? "Checking…" : "Check quote"}
         </button>
+        <button type="button" disabled={busy} className="btn btn-secondary" onClick={() => void jupiter()}>Jupiter quote</button>
       </div>
+      {jup && (
+        <div className="mt-3 text-sm">
+          <p>Price impact {jup.priceImpact}. Slippage {jup.slippageBps} bps. Route {jup.route}.</p>
+          <p>In amount {jup.inAmount}. Out amount {jup.outAmount}. Both amounts are raw units from Jupiter. No transaction is sent.</p>
+          <button type="button" className="link mt-2" onClick={() => setOpen((v) => !v)}>Verify Jupiter quote</button>
+          {open && <pre className="mt-2 whitespace-pre-wrap rounded-xl bg-[#1e2b1d] p-3 text-xs text-[#f7f9e9]">{jup.endpoint}{"\n"}{jup.snippet}</pre>}
+        </div>
+      )}
       {error && <p className="mt-2 text-[#6d1d1d]" role="alert">{error}</p>}
       {quote && (
         <div className="mt-3 text-sm">

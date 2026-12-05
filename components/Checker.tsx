@@ -81,7 +81,7 @@ export function Checker() {
     <div className="space-y-4">
       <form onSubmit={onSubmit} className="space-y-3">
         <label className="block font-medium" htmlFor="mint">Solana mint or ticker</label>
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex max-w-3xl flex-col gap-2 sm:flex-row">
           <input id="mint" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Mint address or ticker" className="field" />
           <button className="btn btn-primary" disabled={pending}>{pending ? "Checking…" : "Check"}</button>
         </div>

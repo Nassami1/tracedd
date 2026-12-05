@@ -1,13 +1,16 @@
-export type Decision = "PASS" | "CAUTION" | "FAIL";
+export type Decision = "PASS" | "CAUTION" | "FAIL" | "INSUFFICIENT DATA";
 export type QuoteVerdict = "OK" | "FLAG" | "BLOCK";
 export type RiskLevel = "Low" | "Medium" | "High" | "Critical";
 export type ConfidenceLevel = "Low" | "Medium" | "High";
+
+export type FieldMark = { field: string; state: "present" | "missing" | "stale" };
 
 export type Confidence = {
   level: ConfidenceLevel;
   pct: number;
   missing: string[];
   note: string;
+  fields: FieldMark[];
 };
 
 export type SnapCite = { endpoint: string; fetchedAt: string };
@@ -145,4 +148,6 @@ export type WalletDigest = {
   holdings: WalletHolding[];
   skipped: { mint: string; amount: string }[];
   sources: Cite[];
+  errors: string[];
+  coverage: { checked: number; found: number };
 };

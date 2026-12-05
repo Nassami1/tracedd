@@ -9,7 +9,7 @@ const TOKEN = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 const TOKEN22 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
 const SOL = "So11111111111111111111111111111111111111112";
 
-type Balance = { mint: string; amount: string; ui: number };
+type Balance = { mint: string; amount: string; ui: number; cite: string };
 
 export function rankHoldings<T extends { value: number | null }>(rows: T[], limit = 4): T[] {
   return rows
@@ -65,7 +65,7 @@ function balancesFrom(payload: unknown): Balance[] {
     const ui = num(amount.uiAmount);
     const mint = String(info.mint || "");
     if (!isSolanaAddress(mint) || ui == null || ui <= 0) continue;
-    out.push({ mint, amount: String(amount.uiAmountString || ui), ui });
+    out.push({ mint, amount: String(amount.uiAmountString || ui), ui, cite: "" });
   }
   return out;
 }
@@ -75,12 +75,12 @@ function merge(rows: Balance[]): Balance[] {
   for (const row of rows) {
     const prev = map.get(row.mint);
     if (!prev) map.set(row.mint, { ...row });
-    else map.set(row.mint, { mint: row.mint, ui: prev.ui + row.ui, amount: String(prev.ui + row.ui) });
+    else map.set(row.mint, { mint: row.mint, ui: prev.ui + row.ui, amount: String(prev.ui + row.ui), cite: prev.cite });
   }
   return [...map.values()];
 }
 
-function pack(address: string, checked: { balance: Balance; value: number | null; balanceCite: string; result: CheckResult }[], skipped: Balance[], sources: Cite[]): WalletDigest {
+function pack(address: string, checked: { balance: Balance; value: number | null; balanceCite: string; result: CheckResult }[], skipped: Balance[], sources: Cite[], errors: string[], found: number): WalletDigest {
   const counts: Record<RiskLevel, number> = { Low: 0, Medium: 0, High: 0, Critical: 0 };
   const holdings: WalletHolding[] = checked.map(({ balance, value, balanceCite, result }) => {
     counts[result.risk.level] += 1;
@@ -109,7 +109,7 @@ function pack(address: string, checked: { balance: Balance; value: number | null
     .filter((row) => row.result.metrics.change24h_pct != null)
     .sort((a, b) => Math.abs(b.result.metrics.change24h_pct ?? 0) - Math.abs(a.result.metrics.change24h_pct ?? 0))[0];
   const note = [
-    holdings.length ? `Checked ${holdings.length} holdings.` : "No holding was large enough to check.",
+    `Data coverage: ${holdings.length} of ${found} assets fully checked.`,
     critical.length ? `${critical.join(", ")} ${critical.length === 1 ? "is" : "are"} Critical.` : "None of the checked holdings are Critical.",
     mover ? `${mover.result.symbol} is the largest daily move. The figure is on its card.` : "No checked holding returned a daily move.",
     skipped.length ? `${skipped.length} other balances were left unchecked.` : "",
@@ -123,6 +123,8 @@ function pack(address: string, checked: { balance: Balance; value: number | null
     holdings,
     skipped: skipped.map((row) => ({ mint: row.mint, amount: row.amount })),
     sources,
+    errors,
+    coverage: { checked: holdings.length, found },
   };
 }
 
@@ -136,7 +138,7 @@ export async function digestWallet(address: string): Promise<WalletDigest> {
     const tagged = prefix(result, "h0");
     sources.push(...tagged.sources);
     const value = result.metrics.price_usd == null ? null : result.metrics.price_usd * 1_000_000;
-    return pack(address, [{ balance: { mint: result.mint, amount: "1000000", ui: 1_000_000 }, value, balanceCite, result: tagged }], [], sources);
+    return pack(address, [{ balance: { mint: result.mint, amount: "1000000", ui: 1_000_000, cite: balanceCite }, value, balanceCite, result: tagged }], [], sources, [], 1);
   }
 
   const sources: Cite[] = [];
@@ -146,25 +148,31 @@ export async function digestWallet(address: string): Promise<WalletDigest> {
     rpc("getTokenAccountsByOwner", [address, { programId: TOKEN22 }, { encoding: "jsonParsed" }]),
     rpc("getBalance", [address]),
   ]);
-  if (spl.error && token22.error && sol.error) throw new Error(spl.error || "Solana RPC failed.");
-  const rows = [...(spl.error ? [] : balancesFrom(spl.json)), ...(token22.error ? [] : balancesFrom(token22.json))];
+  const errors = [spl.error && `SPL balances: ${spl.error}`, token22.error && `Token-2022 balances: ${token22.error}`, sol.error && `Native SOL: ${sol.error}`].filter((item): item is string => !!item);
+  if (errors.length === 3) throw new Error(errors[0]);
+  const splCite = spl.error ? "" : cite(sources, spl.endpoint, "SPL balances", "SPL", spl.json, fetchedAt, spl.latencyMs);
+  const token22Cite = token22.error ? "" : cite(sources, token22.endpoint, "Token-2022 balances", "Token-2022", token22.json, fetchedAt, token22.latencyMs);
+  const solCite = sol.error ? "" : cite(sources, sol.endpoint, "Native SOL", "SOL", sol.json, fetchedAt, sol.latencyMs);
+  const rows = [
+    ...(spl.error ? [] : balancesFrom(spl.json).map((row) => ({ ...row, cite: splCite }))),
+    ...(token22.error ? [] : balancesFrom(token22.json).map((row) => ({ ...row, cite: token22Cite }))),
+  ];
   const lamports = num(asObj(asObj(sol.json).result).value);
   if (!sol.error && lamports != null && lamports > 0) {
-    rows.push({ mint: SOL, amount: String(lamports / 1e9), ui: lamports / 1e9 });
+    rows.push({ mint: SOL, amount: String(lamports / 1e9), ui: lamports / 1e9, cite: solCite });
   }
   const merged = merge(rows);
   if (!merged.length) {
-    return { address, empty: true, note: "This address returned no token balance.", total: null, counts: { Low: 0, Medium: 0, High: 0, Critical: 0 }, holdings: [], skipped: [], sources };
+    return { address, empty: true, note: errors.length ? errors.join(" ") : "This address returned no token balance.", total: null, counts: { Low: 0, Medium: 0, High: 0, Critical: 0 }, holdings: [], skipped: [], sources, errors, coverage: { checked: 0, found: 0 } };
   }
-  const balanceCite = cite(sources, spl.endpoint, "Wallet balances", String(merged.length), { spl: spl.json, token2022: token22.json, sol: sol.json }, fetchedAt, spl.latencyMs);
 
   const priced: { balance: Balance; value: number | null }[] = [];
-  for (const balance of merged.slice(0, 12)) {
+  for (const balance of merged.slice(0, 20)) {
     const data = await getTokenData(balance.mint);
     const price = data.data ? num(asObj(asObj(asObj(data.data).data).attributes).price_usd) : null;
     priced.push({ balance, value: price == null ? null : price * balance.ui });
   }
-  const chosen = new Set(rankHoldings(priced).map((row) => row.balance.mint));
+  const chosen = new Set(rankHoldings(priced, 8).map((row) => row.balance.mint));
   const skipped = merged.filter((row) => !chosen.has(row.mint));
   const checked = [];
   let index = 0;
@@ -173,7 +181,7 @@ export async function digestWallet(address: string): Promise<WalletDigest> {
     const result = prefix(await runCheck(row.balance.mint), `h${index}`);
     index += 1;
     sources.push(...result.sources);
-    checked.push({ ...row, balanceCite, result });
+    checked.push({ ...row, balanceCite: row.balance.cite, result });
   }
-  return pack(address, checked, skipped, sources);
+  return pack(address, checked, skipped, sources, errors, merged.length);
 }

@@ -29,8 +29,15 @@ export function authorityOn(value: unknown): boolean | null {
   return true;
 }
 
-export function honeypotFlag(value: unknown): boolean {
-  return value === true || value === "yes" || value === "true";
+/** null = unknown or missing. true and false are only the explicit values. */
+export function honeypotFlag(value: unknown): boolean | null {
+  if (value == null || value === "") return null;
+  if (value === true) return true;
+  if (value === false) return false;
+  const s = String(value).trim().toLowerCase();
+  if (["yes", "true"].includes(s)) return true;
+  if (["no", "false"].includes(s)) return false;
+  return null;
 }
 
 export function isSolanaAddress(value: string): boolean {

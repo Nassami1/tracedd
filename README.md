@@ -29,25 +29,14 @@ This project was built for the CoinGecko Long Tail Solana hackathon, AI Agents t
 - Watchlist at `/watch`. Rules compare a saved snapshot with the next check and can send a Telegram alert.
 - Optional model comment at `POST /api/explain`. It may only repeat numbers already present in the memo.
 
-## New features
+## What’s new
 
-The three features from the brief are in place, and the model key stays only in `.env.local`. Comments use `deepseek-v4.1-flash` at `https://router.bynara.id/v1`.
-
-### Risk and confidence
-
-Risk and confidence sit beside PASS / CAUTION / FAIL on the memo, the compare view, the wallet digest, and watch results. Critical means FAIL. High means CAUTION with two or more live flags. Medium is any other CAUTION. Low is PASS. Confidence is 20 points for each of security, holders, liquidity, candles, and pools. Data older than six hours costs 20 points. High is only a full fresh set. Missing data is not treated as safe.
-
-### Wallet
-
-Wallet is at `/wallet`. Paste an address. There is no connect button. Balances come from the public Solana RPC. Up to four holdings worth at least $1 go through the existing CoinGecko check. A bad address returns "That does not look like a Solana address."
-
-### Watch
-
-Watch is at `/watch`. The list and the last snapshot stay in this browser. The first check only saves a baseline. Later checks can alert on a liquidity drop, top-10 crossing the line, mint or freeze turning on, a new pool with at least $10k of daily volume, or a sharp rise in sell share. Missing numbers do not fire. Send `/start` to the bot, paste the chat id, and alerts go out when `TELEGRAM_BOT_TOKEN` is set.
-
-### Grounded model comment
-
-The comment button only keeps sentences whose numbers already appear in the memo. A test memo came back as: "The memo records a PASS decision and a price of 1.25."
+- Unknown mint authority, freeze authority, honeypot, or top-10 share is **INSUFFICIENT DATA**, not PASS.
+- Confidence is scored per field and shown as present, missing, or stale.
+- The wallet digest cites SOL, SPL, and Token-2022 separately and reports partial RPC errors.
+- The watchlist is stored on the server. Vercel cron calls `GET /api/cron/watch` daily at 08:00 UTC.
+- Comments must name a memo fact. A sentence that cannot is dropped.
+- A memo can request a Jupiter quote for 1 SOL. No transaction is sent.
 
 ## Tech stack
 
@@ -139,22 +128,22 @@ Wallet balances do not come from CoinGecko. `/api/wallet` reads SPL, Token-2022,
 
 Risk follows the decision:
 
-- Critical when the decision is FAIL.
-- High when the decision is CAUTION and at least two live flags are set.
-- Medium when the decision is CAUTION for any other reason, including missing core data.
-- Low when the decision is PASS.
+- Critical when the decision is FAIL. A known honeypot, or mint authority on plus liquidity under $10k plus top 10 over 50 percent, is still FAIL even if another field is unknown.
+- High when CAUTION or INSUFFICIENT DATA has at least two known risk flags.
+- Medium for any other CAUTION or INSUFFICIENT DATA.
+- Low only when the decision is PASS. Unknown essential fields cannot be Low.
 
-Confidence scores five fields: security info, holders, liquidity, daily candles, and pools. Each present field is 20 points. Data older than six hours costs 20 points. High means 100. A missing field cannot score High. Unknown is not treated as safe.
+Confidence looks at mint authority, freeze authority, honeypot, top 10 holders, liquidity, price, pools, and daily candles. Each field has equal weight. A missing field scores nothing. A field with its own timestamp older than six hours counts half and is marked stale. High means at least 90. The memo lists every field as present, missing, or stale.
 
 ## Wallet digest
 
-Open `/wallet` and paste an address. The page shows total value of the checked holdings, a count by risk level, and a short rule-based note. Each holding has the decision, both scores, and citation chips. Copy summary puts that text on the clipboard. There is no share link, because the digest is not stored on the server.
+Open `/wallet` and paste an address. The page shows total value of the checked holdings, a count by risk level, and `Data coverage: X of Y assets fully checked`. Up to 20 balances are priced and up to 8 worth at least $1 are fully checked. SOL, SPL, and Token-2022 each have their own citation. An RPC error is shown and the other programs still load. Copy summary puts the text on the clipboard.
 
 ## Token watcher
 
-Open `/watch`, add a mint or ticker, and toggle the rules. The list and the last snapshot are stored in the browser under `tracedd.watch.v1`. There is no database.
+Open `/watch`, add a mint or ticker, and toggle the rules. The browser keeps an id. `POST /api/watch` saves `{ id, chatId, items }` on the server. With `KV_REST_API_URL` and `KV_REST_API_TOKEN` that store is Vercel KV. Otherwise it is `data/watchlist.json`, which is gitignored. Vercel cron hits `GET /api/cron/watch` daily. A cron run checks at most 24 tokens so the Analyst plan is not flooded. Set `CRON_SECRET` and Vercel sends it as a bearer token.
 
-`POST /api/watch` accepts `{ chatId, items: [{ query, rules, snapshot }] }` and checks up to eight tokens, one after another. The first check for a token returns no alert. Later checks can fire when:
+`POST /api/watch` checks up to eight tokens, one after another. The first check for a token returns no alert. Later checks can fire when:
 
 - liquidity falls by the configured percent (default 30) and both readings exist
 - top-10 share crosses the configured percent (default 40) from at or below it
@@ -163,27 +152,28 @@ Open `/watch`, add a mint or ticker, and toggle the rules. The list and the last
 - a pool address is new and its daily volume is at least $10,000
 - the sell share of the returned trades rises by 20 points and is at least 60 percent
 
-A missing previous or current number does not fire. If `chatId` and `TELEGRAM_BOT_TOKEN` are set, each alert is sent to Telegram. `/start` replies with the chat id. A cron job can call the same endpoint with the saved JSON.
+A missing previous or current number does not fire. If `chatId` and `TELEGRAM_BOT_TOKEN` are set, each alert is sent to Telegram. `/start` replies with the chat id.
 
 ## Model comment
 
-The comment button sends the memo text to `POST /api/explain`. The server calls `LLM_BASE_URL` with `LLM_API_KEY` and drops any sentence that contains a number the memo did not already contain. Without the key, the button returns an error and the rest of the app still works.
+The comment button sends the memo facts to `POST /api/explain`. The model must return JSON `[{"text","fact"}]`. A sentence is kept only when its fact key exists and every number in the sentence is already in that fact. Anything else is dropped. Without `LLM_API_KEY`, the button returns an error and the rest of the app still works. Default model is `deepseek-v4.1-flash` at `LLM_BASE_URL`.
 
 ## How Solana is used
 
 - Every onchain call uses network id `solana`.
 - Input is validated as a base58 mint of 32 to 44 characters, with a ticker search fallback. Anything else is rejected before any fetch.
 - Shown addresses link to Solana Explorer and Solscan. Tokens use `solscan.io/token`. Wallets and pools use `solscan.io/account`.
-- The memo links to Jupiter with the mint prefilled (`https://jup.ag/swap/SOL-<mint>`). TraceDD does not submit transactions.
+- The memo links to Jupiter with the mint prefilled (`https://jup.ag/swap/SOL-<mint>`). `GET /api/jupiter?mint=` quotes 1 SOL through the Jupiter lite API and shows price impact, slippage, and the route. TraceDD does not submit transactions.
 - `GET /api/actions/check?mint=` returns a Solana Action traffic-light summary and the memo URL.
 
 ## Decision and quote rules
 
 Decision:
 
-- FAIL when the honeypot flag is yes, or when mint authority is on and liquidity is under $10k and the top 10 hold over 50 percent.
-- CAUTION when any one of those three core flags is present, or when freeze authority is on.
-- PASS otherwise. Missing data stays missing and is shown as data unavailable.
+- FAIL when the honeypot flag is yes, or when mint authority is on and liquidity is under $10k and the top 10 hold over 50 percent. Known danger still fails when another field is unknown.
+- INSUFFICIENT DATA when mint authority, freeze authority, the honeypot flag, or the top-10 share is missing or unknown, and the known fields are not already a FAIL.
+- CAUTION when any one of the three core flags is present, or when freeze authority is on, and the essential fields above are known.
+- PASS only when those essential fields are known and no rule fires. Missing data is not treated as safe.
 
 Quote check:
 
@@ -299,6 +289,7 @@ telegram/       Long-polling Telegram bot used for local development
 workers/        Cloudflare Worker that serves the Telegram webhook
 scripts/        Fixture refresh script
 docs/           In-app documentation pages
+tracedd-skill/  Agent skill: decision rules, citations, and a check client
 public/         Static assets and brand icons
 ```
 

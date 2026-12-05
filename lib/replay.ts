@@ -11,17 +11,20 @@ function withScores(row: CheckResult): CheckResult {
     const value = display(key);
     return !!value && value !== NA;
   };
+  const stale = isStale(row.sources?.[0]?.fetchedAt);
   return {
     ...row,
     risk: { level: riskFrom(row.decision, row.reasons || []) },
-    confidence: confidenceFrom({
-      security: present("mint") || present("gt"),
-      holders: present("top10"),
-      liquidity: present("liquidity"),
-      ohlcv: (row.spark?.length || 0) > 0,
-      pools: (row.addresses || []).some((item) => item.kind === "account"),
-      stale: isStale(row.sources?.[0]?.fetchedAt),
-    }),
+    confidence: confidenceFrom([
+      { field: "Mint authority", present: present("mint"), stale },
+      { field: "Freeze authority", present: present("freeze"), stale },
+      { field: "Honeypot flag", present: present("honeypot") && display("honeypot") !== "unknown", stale },
+      { field: "Top 10 holders", present: present("top10"), stale },
+      { field: "Liquidity", present: present("liquidity"), stale },
+      { field: "Price", present: present("price"), stale },
+      { field: "Pools", present: (row.addresses || []).some((item) => item.kind === "account"), stale },
+      { field: "Daily candles", present: (row.spark?.length || 0) > 0, stale },
+    ]),
   };
 }
 

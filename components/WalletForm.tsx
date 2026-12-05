@@ -46,9 +46,12 @@ export function WalletForm() {
     setCopied(true);
   }
 
-  const memo = digest
-    ? [digest.note, digest.total?.text || "", ...digest.holdings.flatMap((row) => [row.value.text, ...row.lines.map((line) => line.text)])].join("\n")
-    : "";
+  const facts = digest
+    ? digest.holdings.flatMap((row) => [
+        { key: `${row.mint}-decision`, label: `${row.symbol} decision`, display: row.result.decision },
+        { key: `${row.mint}-value`, label: `${row.symbol} value`, display: row.value.text },
+      ])
+    : [];
 
   return (
     <div className="space-y-4">
@@ -64,12 +67,14 @@ export function WalletForm() {
             <h1 className="text-3xl font-semibold">Wallet digest</h1>
             <p className="break-all font-mono text-sm">{digest.address}</p>
             <p>{digest.note}</p>
+            {digest.coverage && <p className="text-sm">Data coverage: {digest.coverage.checked} of {digest.coverage.found} assets fully checked.</p>}
+            {!!digest.errors?.length && digest.errors.map((item) => <p key={item} className="text-[#6d1d1d]" role="alert">{item}</p>)}
             <p className="text-sm">Low {digest.counts.Low} · Medium {digest.counts.Medium} · High {digest.counts.High} · Critical {digest.counts.Critical}</p>
             {digest.total && <Cited line={digest.total} sources={digest.sources} onOpen={setActive} />}
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn btn-secondary" onClick={() => void copySummary()}>{copied ? "Copied" : "Copy summary"}</button>
             </div>
-            <ExplainButton memo={memo} />
+            <ExplainButton facts={facts} />
           </section>
           {digest.empty && <p className="card">No token balances came back for this address.</p>}
           {digest.holdings.map((row) => (

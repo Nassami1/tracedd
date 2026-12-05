@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { buildMemo } from "./memo";
-import { keepGrounded } from "./explain";
+import { keepGroundedFacts } from "./explain";
 import { decide, confidenceFrom, quoteGap, riskFrom, stripUncited } from "./rules";
 import { rankHoldings } from "./wallet";
 import { defaultRules, watchHits } from "./watch";
@@ -16,6 +16,9 @@ assert.equal(decide({ honeypot: false, mintActive: true, freezeActive: false, lo
 assert.equal(decide({ honeypot: false, mintActive: false, freezeActive: true, lowLiq: false, top10High: false }).decision, "CAUTION");
 assert.equal(decide({ honeypot: false, mintActive: false, freezeActive: false, lowLiq: false, top10High: false }).decision, "PASS");
 assert.equal(decide({ honeypot: true, mintActive: false, freezeActive: false, lowLiq: false, top10High: false }).decision, "FAIL");
+assert.equal(decide({ honeypot: null, mintActive: false, freezeActive: false, lowLiq: false, top10High: false }).decision, "INSUFFICIENT DATA");
+assert.equal(decide({ honeypot: null, mintActive: true, freezeActive: false, lowLiq: true, top10High: true }).decision, "FAIL");
+assert.notEqual(riskFrom("INSUFFICIENT DATA", ["honeypot_unknown"]), "Low");
 
 assert.equal(quoteGap(1, 1.004).verdict, "OK");
 assert.equal(quoteGap(1, 1.015).verdict, "FLAG");
@@ -96,16 +99,32 @@ const memo = buildMemo({
   insights: null,
   tools: [],
 });
-assert.equal(memo.decision, "PASS");
-assert.equal(memo.risk.level, "Low");
-assert.equal(memo.confidence.level, "Medium");
-assert.ok(memo.confidence.missing.some((gap) => gap.includes("stale")));
+assert.equal(memo.decision, "INSUFFICIENT DATA");
+assert.notEqual(memo.risk.level, "Low");
+assert.ok(memo.confidence.fields.some((field) => field.field === "Honeypot flag" && field.state === "missing"));
 assert.equal(riskFrom("FAIL", ["honeypot"]), "Critical");
 assert.equal(riskFrom("CAUTION", ["mint_authority_active"]), "Medium");
 assert.equal(riskFrom("CAUTION", ["mint_authority_active", "liquidity_below_10k"]), "High");
-assert.equal(confidenceFrom({ security: true, holders: true, liquidity: true, ohlcv: true, pools: true, stale: false }).level, "High");
-assert.notEqual(confidenceFrom({ security: true, holders: false, liquidity: true, ohlcv: true, pools: true, stale: false }).level, "High");
-assert.equal(keepGrounded("Price is $1.25.", "The price is $1.25. It then jumped to $9."), "The price is $1.25.");
+const fresh = [
+  { field: "Mint authority", present: true },
+  { field: "Freeze authority", present: true },
+  { field: "Honeypot flag", present: true },
+  { field: "Top 10 holders", present: true },
+  { field: "Liquidity", present: true },
+  { field: "Price", present: true },
+  { field: "Pools", present: true },
+  { field: "Daily candles", present: true },
+];
+assert.equal(confidenceFrom(fresh).level, "High");
+assert.notEqual(confidenceFrom(fresh.map((row) => row.field === "Top 10 holders" ? { ...row, present: false } : row)).level, "High");
+assert.equal(confidenceFrom([{ field: "Top 10 holders", present: true, stale: true }]).fields[0].state, "stale");
+assert.equal(
+  keepGroundedFacts(
+    [{ key: "price", label: "Price", display: "1.25" }],
+    JSON.stringify([{ text: "Price is 1.25.", fact: "price" }, { text: "The team is audited.", fact: "price" }, { text: "Price is 9.", fact: "price" }]),
+  ),
+  "Price is 1.25.",
+);
 assert.deepEqual(rankHoldings([{ value: null }, { value: 0.2 }, { value: 5 }, { value: 2 }]).map((row) => row.value), [5, 2]);
 
 function snap(over: Partial<Snapshot> = {}): Snapshot {
@@ -122,6 +141,6 @@ assert.equal(watchHits(snap({ top10_pct: 45 }), snap({ top10_pct: 55 }), rules).
 for (const section of [...memo.sections, { lines: memo.move.bullets }]) {
   for (const row of section.lines) if (/\d/.test(row.text)) assert.ok(row.cites.length > 0, row.text);
 }
-assert.equal(buildMemo({ query: "x", mint: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", forceMove: true, info: empty, token: empty, pools: empty, holders: empty, ohlcv: empty, trades: empty, trending: empty, peers: empty, insights: null, tools: [] }).decision, "CAUTION");
+assert.equal(buildMemo({ query: "x", mint: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", forceMove: true, info: empty, token: empty, pools: empty, holders: empty, ohlcv: empty, trades: empty, trending: empty, peers: empty, insights: null, tools: [] }).decision, "INSUFFICIENT DATA");
 
 console.log("rules ok");

@@ -116,15 +116,15 @@ export function buildMemo(input: {
   let decision: CheckResult["decision"];
   let reasons: string[];
   if (!hasCore) {
-    decision = "CAUTION";
+    decision = "INSUFFICIENT DATA";
     reasons = ["insufficient_data"];
   } else {
     const ruled = decide({
       honeypot: honey,
-      mintActive: mintOn === true,
-      freezeActive: freezeOn === true,
-      lowLiq: liquidity != null && liquidity < LIQUIDITY_FLOOR_USD,
-      top10High: top10 != null && top10 > TOP10_FLOOR_PCT,
+      mintActive: mintOn,
+      freezeActive: freezeOn,
+      lowLiq: liquidity == null ? null : liquidity < LIQUIDITY_FLOOR_USD,
+      top10High: top10 == null ? null : top10 > TOP10_FLOOR_PCT,
     });
     decision = ruled.decision;
     reasons = ruled.reasons;
@@ -157,7 +157,7 @@ export function buildMemo(input: {
   const freezeId = input.info.data ? addCite(sources, input.info, "Freeze authority", freezeDisplay, { freeze_authority: infoA.freeze_authority }) : null;
   security.push(line(freezeOn == null ? "Freeze authority unavailable." : `Freeze authority is ${freezeDisplay}.`, [freezeId]));
   facts.push(fact("freeze", "Freeze authority", freezeDisplay, freezeId));
-  const honeyDisplay = input.info.data ? (honey ? "yes" : String(infoA.is_honeypot ?? "unknown")) : NA;
+  const honeyDisplay = honey == null ? (input.info.data ? "unknown" : NA) : honey ? "yes" : "no";
   const honeyId = input.info.data ? addCite(sources, input.info, "Honeypot", honeyDisplay, { is_honeypot: infoA.is_honeypot }) : null;
   security.push(line(input.info.data ? `Honeypot flag is ${honeyDisplay}.` : "Honeypot flag unavailable.", [honeyId]));
   facts.push(fact("honeypot", "Honeypot", honeyDisplay, honeyId));
@@ -373,14 +373,17 @@ export function buildMemo(input: {
   }
 
   const known = new Set(sources.map((s) => s.id));
-  const confidence = confidenceFrom({
-    security: input.info.data != null,
-    holders: top10 != null || holderCount != null,
-    liquidity: liquidity != null,
-    ohlcv: candles.length > 0,
-    pools: pools.length > 0,
-    stale: isStale(input.token.meta.fetchedAt || input.info.meta.fetchedAt),
-  });
+  const candleAsOf = candles.length ? new Date(Math.max(...candles.map((candle) => candle.t)) * 1000).toISOString() : null;
+  const confidence = confidenceFrom([
+    { field: "Mint authority", present: mintOn != null },
+    { field: "Freeze authority", present: freezeOn != null },
+    { field: "Honeypot flag", present: honey != null },
+    { field: "Top 10 holders", present: top10 != null, stale: holder.updated ? isStale(holder.updated) : false },
+    { field: "Liquidity", present: liquidity != null },
+    { field: "Price", present: price != null },
+    { field: "Pools", present: pools.length > 0 },
+    { field: "Daily candles", present: candles.length > 0, stale: candleAsOf ? isStale(candleAsOf) : false },
+  ]);
   facts.push(fact("risk", "Risk", risk.level, null));
   facts.push(fact("confidence", "Confidence", confidence.level, null));
   const citeOf = (tool: ToolResult): SnapCite | undefined =>
