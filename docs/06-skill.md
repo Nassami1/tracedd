@@ -1,25 +1,35 @@
 # Skill
 
-A Skill is a folder of instructions for an agent. TraceDD's skill does not replace the app. The agent reads it, then calls the running TraceDD server. The CoinGecko key stays on that server.
+The TraceDD skill is the folder tracedd-skill in this repo. An agent reads SKILL.md, then calls a TraceDD server that is already running. The agent does not hold the CoinGecko key.
 
-The agent may repeat a figure only when the memo cites it. Unknown mint authority, freeze authority, honeypot, or top-10 share stays unknown.
+Use it to check a Solana token by mint or ticker. The server returns a decision (PASS, CAUTION, FAIL, or INSUFFICIENT DATA), a risk level, a confidence score for each field, and citations. Ask for this when a price, a holder share, or a safety claim needs to stay tied to the CoinGecko response. If mint authority, freeze authority, the honeypot flag, or the top-10 share is missing, the decision is INSUFFICIENT DATA.
 
-The folder in this repo is `tracedd-skill/`. `SKILL.md` is the entry. `references/` holds the decision rules, confidence rules, citation policy, API routes, and workflows. `examples/` holds a token check, a wallet digest, and a watch payload. `scripts/tracedd-client.ts` calls `POST /api/check`.
+Use it to read a Solana address you paste. The digest reports how many holdings were fully checked, separates native SOL, SPL, and Token-2022, and surfaces a partial RPC error. It does not connect a wallet or ask for a signature.
+
+Use it to check a watchlist the app has saved. The first snapshot does not alert. A later check can flag a liquidity drop, a top-10 share that crosses the threshold, mint or freeze turning on, a new pool, or a rise in sell share. A missing value is not treated as zero.
+
+Use it to read a 1 SOL Jupiter quote for a mint: price impact, slippage, and the route. The quote does not submit a swap.
 
 ---
 
 ## Add it to an agent
 
-- Start the server first. Follow the README Quickstart: clone, `npm install`, copy `.env.example` to `.env.local`, set `COINGECKO_API_KEY`, then `npm run dev`.
-- Copy `tracedd-skill` to `.cursor/skills/tracedd-skill`. Leave `SKILL.md` at the top. Keep `references/`, `examples/`, and `scripts/` beside it. For another agent, put that same folder in that agent's skills directory.
-- Local checks use `http://localhost:3000`. The client reads `BASE_URL` and falls back to that address. For a deployed app, set `BASE_URL` to your host before the command.
-- From the repo root run `npx tsx tracedd-skill/scripts/tracedd-client.ts BONK`. Success is four lines: symbol and decision, Risk, Confidence, then gaps or `Key fields present`.
-- Paste this to the agent: `Check the Solana token BONK with TraceDD. Use the running server and repeat only cited figures.`
+Give your agent this prompt. It is the whole install.
+
+```
+Add the TraceDD skill from https://github.com/Nassami1/tracedd.
+
+Copy the folder tracedd-skill to .cursor/skills/tracedd-skill. Leave SKILL.md at the top of that folder. Keep references/, examples/, and scripts/ beside it. Do not rename the folder. If this agent does not load skills from .cursor/skills, put that same folder in this agent's skills directory and keep the name tracedd-skill.
+
+Read SKILL.md and follow it. The skill is instructions for the running TraceDD server. It does not call CoinGecko itself, and the CoinGecko key stays on that server. Repeat a number only when the response cites it. Unknown mint authority, freeze authority, honeypot, or top-10 share is INSUFFICIENT DATA, not PASS. Do not connect a wallet and do not send a transaction.
+
+Start the server from this repo with the README Quickstart: npm install, copy .env.example to .env.local, set COINGECKO_API_KEY, then npm run dev. From the repo root, confirm with npx tsx tracedd-skill/scripts/tracedd-client.ts BONK. The client POSTs /api/check and uses http://localhost:3000 unless BASE_URL is set. Success is four lines: symbol and decision, Risk, Confidence, then stale or missing fields, or the line Key fields present.
+```
 
 ---
 
 ## If it fails
 
-- `fetch failed` means the server is not running. Start it with `npm run dev`.
-- `COINGECKO_API_KEY is missing on the server.` means `.env.local` has no key. Set it and restart the server.
-- `CoinGecko rate limit. Wait a minute and retry.` means the plan limit was hit. Wait, then run the same command.
+- fetch failed means the server is not running. Start it with npm run dev.
+- COINGECKO_API_KEY is missing on the server. means .env.local has no key. Set it and restart the server.
+- CoinGecko rate limit. Wait a minute and retry. means the plan limit was hit. Wait, then run the same command.

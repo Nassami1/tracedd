@@ -1,4 +1,6 @@
+import { CopyPrompt } from "@/components/CopyPrompt";
 import { publicLinks } from "@/lib/brand";
+import { skillLead } from "@/lib/skill-copy";
 import { BookOpen, Coins, Droplets, LineChart, Search, Shield, Sparkles, Users, Wallet, Bell, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
@@ -28,7 +30,6 @@ export default function HomePage() {
             <Link className="btn btn-secondary" href="/skill"><Sparkles size={18} aria-hidden /> Skill</Link>
             <a className="btn btn-secondary" href={docs}><BookOpen size={18} aria-hidden /> Explore Docs</a>
           </div>
-          <p className="mt-3 text-sm text-[var(--color-text-muted)]">Agents can use the TraceDD skill. The Skill button opens the install steps.</p>
         </div>
         <img src="/landing-gift.gif" alt="TraceDD dashboard preview" className="w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm" />
       </section>
@@ -53,6 +54,14 @@ export default function HomePage() {
             <p className="mt-1 text-xl">{step}</p>
           </article>
         ))}
+      </section>
+
+      <section id="skill" className="card mt-12 space-y-3">
+        <h2 className="text-4xl font-semibold">Skill</h2>
+        {skillLead.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+        <h3 className="text-2xl font-semibold">Add it to an agent</h3>
+        <p>Give your agent this prompt. It is the whole install.</p>
+        <CopyPrompt />
       </section>
 
       <section className="card mt-12">
