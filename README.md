@@ -56,7 +56,8 @@ The bot is [@TraceDDRadarBot](https://t.me/TraceDDRadarBot). `/check` uses the s
 
 `/docs` renders the pages in `docs/`. An optional comment button calls `POST /api/explain`. A sentence is kept only when it names a fact already in the memo. Without `LLM_API_KEY` the button errors and the rest of the app still runs.
 
-`/skill` explains `tracedd-skill/`. Copy that folder into an agent's skills directory. `SKILL.md` tells the agent when to call TraceDD and which figures it may repeat.
+Open [http://localhost:3000/skill](http://localhost:3000/skill) after `npm run dev`.
+Copy `tracedd-skill/` to `.cursor/skills/tracedd-skill/`.
 
 ## Tech stack
 

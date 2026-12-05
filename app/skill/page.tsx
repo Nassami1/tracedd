@@ -2,11 +2,24 @@ import { AppShell } from "@/components/AppShell";
 import { brandName } from "@/lib/brand";
 
 const steps = [
-  "Copy the tracedd-skill folder into the agent's skills directory. In Cursor that is .cursor/skills/tracedd inside the project, or the user skills folder if the agent should have it in every project.",
-  "Keep the folder name and leave SKILL.md at the top. The references, examples, and scripts folders stay beside it.",
-  "Start the TraceDD server, or set BASE_URL to the deployed app. The skill calls that server. The CoinGecko key stays on the server.",
-  "Ask the agent to check a mint, read a pasted wallet, or watch a token. It should open SKILL.md, then follow references/workflows.md.",
-  "Point the agent at tracedd-skill/scripts/tracedd-client.ts for a token check: npx tsx tracedd-skill/scripts/tracedd-client.ts BONK",
+  <>
+    Prerequisite. Start the server first. Follow the <a className="link" href="https://github.com/Nassami1/tracedd#quickstart">README Quickstart</a>: clone the repo, run <span className="font-mono">npm install</span>, copy <span className="font-mono">.env.example</span> to <span className="font-mono">.env.local</span>, set <span className="font-mono">COINGECKO_API_KEY</span>, then run <span className="font-mono">npm run dev</span>. The skill calls that server. The key never leaves it.
+  </>,
+  <>
+    Copy <span className="font-mono">tracedd-skill</span> to <span className="font-mono">.cursor/skills/tracedd-skill</span>. Leave <span className="font-mono">SKILL.md</span> at the top. Keep <span className="font-mono">references/</span>, <span className="font-mono">examples/</span>, and <span className="font-mono">scripts/</span> beside it. For another agent, put that same folder in that agent&apos;s skills directory.
+  </>,
+  <>
+    Local checks use <span className="font-mono">http://localhost:3000</span>. The client reads <span className="font-mono">BASE_URL</span> and falls back to that address. For a deployed app, set the prefix to your host. Do not invent one. PowerShell: <span className="font-mono">$env:BASE_URL=&quot;https://&lt;your-host&gt;&quot;; npx tsx tracedd-skill/scripts/tracedd-client.ts BONK</span>
+  </>,
+  <>
+    From the repo root, after <span className="font-mono">npm install</span>, run <span className="font-mono">npx tsx tracedd-skill/scripts/tracedd-client.ts BONK</span>. Success is four lines: symbol and decision, <span className="font-mono">Risk &lt;level&gt;</span>, <span className="font-mono">Confidence &lt;level&gt; &lt;pct&gt;%</span>, then the gap list or <span className="font-mono">Key fields present</span>. If the server is down the process prints <span className="font-mono">fetch failed</span> and exits 1. If the key is missing it prints <span className="font-mono">COINGECKO_API_KEY is missing on the server.</span>
+  </>,
+  <>
+    Paste this to the agent: <span className="font-mono">Check the Solana token BONK with TraceDD. Use the running server and repeat only cited figures.</span>
+  </>,
+  <>
+    Server not running: the client prints <span className="font-mono">fetch failed</span>. Start it with <span className="font-mono">npm run dev</span>. Missing key: the client prints <span className="font-mono">COINGECKO_API_KEY is missing on the server.</span> Set it in <span className="font-mono">.env.local</span> and restart the server. Rate limit: the client prints <span className="font-mono">CoinGecko rate limit. Wait a minute and retry.</span> Wait, then run the same command.
+  </>,
 ];
 
 export default function SkillPage() {
@@ -22,7 +35,7 @@ export default function SkillPage() {
         <section className="card space-y-3">
           <h2 className="text-2xl font-semibold">Add it to an agent</h2>
           <ol className="list-decimal space-y-3 pl-5">
-            {steps.map((step) => <li key={step}>{step}</li>)}
+            {steps.map((step, index) => <li key={index}>{step}</li>)}
           </ol>
         </section>
         <hr className="border-[var(--color-border)]" />

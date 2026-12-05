@@ -12,17 +12,24 @@ Use this skill when checking a Solana token, a pasted wallet, or a watchlist. Tr
 
 ## How to call it
 
-The server holds `COINGECKO_API_KEY`. Call the local or deployed app:
+Start the server first. See the README Quickstart. The skill calls that server. `COINGECKO_API_KEY` never leaves it.
+
+From the repo root:
+
+`npx tsx tracedd-skill/scripts/tracedd-client.ts BONK`
+
+`BASE_URL` defaults to `http://localhost:3000`. For a deployed app, set `BASE_URL` to that host before the command.
+
+The client prints four lines: symbol and decision, `Risk`, `Confidence`, then gaps or `Key fields present`.
 
 - `POST /api/check` with `{ "q": "<mint or ticker>" }`
 - `POST /api/wallet` with `{ "address": "<base58>" }`
 - `POST /api/watch` with `{ "id", "chatId", "items" }`
 - `GET /api/jupiter?mint=<mint>` for a 1 SOL quote
 
-See `scripts/tracedd-client.ts` and `references/workflows.md`.
-
 ## Read next
 
+- `references/workflows.md`
 - `references/risk-engine.md`
 - `references/confidence-rules.md`
 - `references/citation-policy.md`
