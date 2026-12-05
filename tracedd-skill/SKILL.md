@@ -20,7 +20,7 @@ From the repo root:
 
 `BASE_URL` defaults to `http://localhost:3000`. For a deployed app, set `BASE_URL` to that host before the command.
 
-The client prints four lines: symbol and decision, `Risk`, `Confidence`, then gaps or `Key fields present`.
+The client prints four lines. One run printed `Bonk PASS`, `Risk Low`, `Confidence Low 38%`, then the stale and missing fields. Later checks differ.
 
 - `POST /api/check` with `{ "q": "<mint or ticker>" }`
 - `POST /api/wallet` with `{ "address": "<base58>" }`
