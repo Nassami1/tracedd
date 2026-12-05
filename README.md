@@ -52,12 +52,20 @@ The bot is [@TraceDDRadarBot](https://t.me/TraceDDRadarBot). `/check` uses the s
 
 ---
 
-### Docs, comments, and the agent skill
+### Docs and comments
 
 `/docs` renders the pages in `docs/`. An optional comment button calls `POST /api/explain`. A sentence is kept only when it names a fact already in the memo. Without `LLM_API_KEY` the button errors and the rest of the app still runs.
 
-Open [http://localhost:3000/skill](http://localhost:3000/skill) after `npm run dev`.
-Copy `tracedd-skill/` to `.cursor/skills/tracedd-skill/`.
+---
+
+### Skill
+
+A Skill is instructions an agent reads before it calls TraceDD. It does not check a token by itself. It tells the agent to use the running server and to repeat only figures the memo cites. The instructions in this repo are the folder `tracedd-skill/`. The same steps are on [http://localhost:3000/skill](http://localhost:3000/skill) and in `docs/06-skill.md`.
+
+1. Start the server with the README Quickstart. The key stays in `.env.local`.
+2. Copy `tracedd-skill/` to `.cursor/skills/tracedd-skill/`. Leave `SKILL.md` at the top. For another agent, use that agent's skills directory.
+3. From the repo root run `npx tsx tracedd-skill/scripts/tracedd-client.ts BONK`. The client uses `http://localhost:3000` unless `BASE_URL` is set.
+4. Ask the agent: `Check the Solana token BONK with TraceDD. Use the running server and repeat only cited figures.`
 
 ## Tech stack
 

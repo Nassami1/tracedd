@@ -1,5 +1,5 @@
 import { publicLinks } from "@/lib/brand";
-import { BookOpen, Coins, Droplets, LineChart, Search, Shield, Users, Wallet, Bell, type LucideIcon } from "lucide-react";
+import { BookOpen, Coins, Droplets, LineChart, Search, Shield, Sparkles, Users, Wallet, Bell, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
 const checks: { icon: LucideIcon; title: string; body: string }[] = [
@@ -25,8 +25,10 @@ export default function HomePage() {
             <Link className="btn btn-primary" href="/app"><Search size={18} aria-hidden /> Check a Token</Link>
             <Link className="btn btn-secondary" href="/wallet"><Wallet size={18} aria-hidden /> Wallet digest</Link>
             <Link className="btn btn-secondary" href="/watch"><Bell size={18} aria-hidden /> Watchlist</Link>
+            <Link className="btn btn-secondary" href="/skill"><Sparkles size={18} aria-hidden /> Skill</Link>
             <a className="btn btn-secondary" href={docs}><BookOpen size={18} aria-hidden /> Explore Docs</a>
           </div>
+          <p className="mt-3 text-sm text-[var(--color-text-muted)]">Agents can use the TraceDD skill. The Skill button opens the install steps.</p>
         </div>
         <img src="/landing-gift.gif" alt="TraceDD dashboard preview" className="w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm" />
       </section>
