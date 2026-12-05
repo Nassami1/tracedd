@@ -7,5 +7,3 @@ CoinGecko data is the memo. Solana is the network, the explorer links, the Jupit
 Powered by the CoinGecko API. Follow the attribution guide: https://brand.coingecko.com/resources/attribution-guide
 
 License: MIT. See LICENSE in the repo.
-
-GitBook publish URL: set `DOCS_URL` when the space is published. Until then the same pages are served at `/docs`.

@@ -6,37 +6,57 @@ Cited due diligence for long-tail Solana tokens. Paste a mint or ticker and Trac
 
 This project was built for the CoinGecko Long Tail Solana hackathon, AI Agents track, December 2026. It is informational only and is not financial advice.
 
-## What it does
-
-- Accepts a Solana mint address or a ticker symbol.
-- Calls the CoinGecko Pro API from the Next.js server. The API key never reaches the browser.
-- Renders a rule-based memo with PASS, CAUTION, or FAIL, a separate risk level, a data-confidence score, plus price, liquidity, holders, pools, price action, and peer comparison.
-- Every numeric line carries a citation chip. Opening a chip shows the endpoint, fetch time, latency, and the raw JSON snippet.
-- Offers a compare view for two tokens, a quote check for swap prices, a wallet digest, a token watchlist, a Telegram bot, and a Solana Action endpoint.
-
 ## Features
 
-- Token checker at `/app` with a tool-call log and sources drawer.
-- Compare view at `/compare` for two mints side by side.
-- Quote check that grades a quoted price against the onchain market price.
-- Move explainer for tokens with a large recent move.
-- Telegram bot with `/start` and `/check <mint or ticker>`.
-- Solana Action at `GET /api/actions/check?mint=` with discovery at `/.well-known/solana/actions.json`.
-- Replay mode that serves saved fixtures without calling CoinGecko.
-- In-app docs at `/docs`, mirrored from the `docs/` folder.
-- Risk level (Low, Medium, High, Critical) and data confidence (Low, Medium, High) on every memo, compare row, wallet holding, and watch result.
-- Wallet digest at `/wallet`. Paste a Solana address. No wallet connection.
-- Watchlist at `/watch`. Rules compare a saved snapshot with the next check and can send a Telegram alert.
-- Optional model comment at `POST /api/explain`. It may only repeat numbers already present in the memo.
+TraceDD is a cited Solana token check. The CoinGecko key stays on the server. A line that contains a digit and has no citation is not shown.
 
-## What’s new
+---
 
-- Unknown mint authority, freeze authority, honeypot, or top-10 share is **INSUFFICIENT DATA**, not PASS.
-- Confidence is scored per field and shown as present, missing, or stale.
-- The wallet digest cites SOL, SPL, and Token-2022 separately and reports partial RPC errors.
-- The watchlist is stored on the server. Vercel cron calls `GET /api/cron/watch` daily at 08:00 UTC.
-- Comments must name a memo fact. A sentence that cannot is dropped.
-- A memo can request a Jupiter quote for 1 SOL. No transaction is sent.
+### Token memo
+
+`/app` accepts a mint or a ticker. The memo shows price, liquidity, holders, pools, price action, and peers. Each number has a citation chip with the endpoint, fetch time, and a JSON snippet. BONK and Wojak are one-click examples.
+
+The decision is PASS, CAUTION, FAIL, or INSUFFICIENT DATA. Unknown mint authority, freeze authority, honeypot, or top-10 share is INSUFFICIENT DATA, not PASS. A known honeypot, or mint authority on with liquidity under $10k and top 10 over 50%, is FAIL.
+
+Risk is Low, Medium, High, or Critical. Low is only a PASS. Confidence is scored per field and each field is marked present, missing, or stale.
+
+A large daily move opens a short explainer. The same page can compare a quoted price with the CoinGecko price, and can request a Jupiter quote for 1 SOL. TraceDD does not send a transaction.
+
+---
+
+### Compare
+
+`/compare` checks two mints and shows the same fields side by side, including risk and confidence.
+
+---
+
+### Wallet digest
+
+`/wallet` takes a pasted Solana address. There is no wallet connection and no signature. Native SOL, SPL, and Token-2022 balances are cited separately. Up to eight holdings worth at least $1 get a full memo. The page states how many assets were fully checked and shows any RPC error.
+
+---
+
+### Watchlist
+
+`/watch` stores a list on the server. The first check saves a baseline and does not alert. Later checks can flag a liquidity drop, a top-10 cross, mint or freeze turning on, a new pool, or a jump in sell share. A missing number is not treated as zero. Alerts can go to Telegram. `GET /api/cron/watch` runs that check daily.
+
+---
+
+### Telegram, Action, and replay
+
+The bot is [@TraceDDRadarBot](https://t.me/TraceDDRadarBot). `/check` uses the same memo as the site.
+
+`GET /api/actions/check?mint=` is a Solana Action. Discovery is `/.well-known/solana/actions.json`.
+
+`DEMO_MODE=replay` serves the saved BONK and Wojak fixtures and does not call CoinGecko.
+
+---
+
+### Docs, comments, and the agent skill
+
+`/docs` renders the pages in `docs/`. An optional comment button calls `POST /api/explain`. A sentence is kept only when it names a fact already in the memo. Without `LLM_API_KEY` the button errors and the rest of the app still runs.
+
+`/skill` explains `tracedd-skill/`. Copy that folder into an agent's skills directory. `SKILL.md` tells the agent when to call TraceDD and which figures it may repeat.
 
 ## Tech stack
 

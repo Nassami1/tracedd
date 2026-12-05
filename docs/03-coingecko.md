@@ -1,17 +1,53 @@
 # How CoinGecko API is used
 
-Every call is made on the server with the header `x-cg-pro-api-key`. The browser never sees the key. Results are cached in memory for 5 minutes. A 429 or 5xx response is retried twice with backoff.
+Every call runs on the server. The browser never sees the key.
 
-| Feature | Endpoint | Why |
-| --- | --- | --- |
-| Security, score, authorities, holder distribution | `/onchain/networks/solana/tokens/{address}/info` | Mint, freeze, honeypot, GT score, top-10 share |
-| Price, liquidity, volume, market cap | `/onchain/networks/solana/tokens/{address}` | Market price for the memo and the quote check |
-| Pools, DEX, age, daily change | `/onchain/networks/solana/tokens/{address}/pools` | Deepest pool |
-| Top holders | `/onchain/networks/solana/tokens/{address}/top_holders` | Holder list. Beta, timestamp is shown |
-| Daily OHLCV | `/onchain/networks/solana/tokens/{address}/ohlcv/day` | Weekly change and sparkline |
-| Recent trades | `/onchain/networks/solana/tokens/{address}/trades` | Buy and sell mix on the returned page |
-| Ticker and peers | `/onchain/search/pools?network=solana` | Resolve a ticker and find comparables |
-| Trending pools | `/onchain/networks/solana/trending_pools` | Move context |
-| Insights | `/insights?coin_id=` | Move explainer when a coin id exists |
+---
 
-A memo line that contains a digit and has no citation is dropped.
+## Access
+
+- Base URL: `https://pro-api.coingecko.com/api/v3`
+- Header: `x-cg-pro-api-key`
+- Network id on every onchain call: `solana`
+- Successful responses stay in memory for 5 minutes. Errors stay for 30 seconds.
+- HTTP 429 and 5xx are retried twice, then the error is shown.
+- A memo line with a digit and no citation is dropped.
+
+---
+
+## Token identity and market
+
+- **Token info** — `GET /onchain/networks/solana/tokens/{address}/info`
+  Name, GT score, mint authority, freeze authority, honeypot flag, and top-10 share.
+- **Token data** — `GET /onchain/networks/solana/tokens/{address}`
+  Price, liquidity, volume, market cap, and FDV. The quote check uses this price.
+- **Ticker search** — `GET /onchain/search/pools?network=solana`
+  Turns a ticker into a mint and finds peer pools.
+
+---
+
+## Pools, holders, and trades
+
+- **Pools** — `GET /onchain/networks/solana/tokens/{address}/pools`
+  Deepest pool, DEX, pool age, and the daily price change.
+- **Top holders** — `GET /onchain/networks/solana/tokens/{address}/top_holders`
+  Holder list. This endpoint is beta, so the timestamp is shown.
+- **Recent trades** — `GET /onchain/networks/solana/tokens/{address}/trades`
+  Buy and sell mix on the page CoinGecko returns. It is not the full day.
+
+---
+
+## History and context
+
+- **Daily candles** — `GET /onchain/networks/solana/tokens/{address}/ohlcv/day`
+  Sparkline and the weekly change.
+- **Trending pools** — `GET /onchain/networks/solana/trending_pools`
+  Whether the token is on the first page of Solana trending pools.
+- **Insights** — `GET /insights?coin_id=`
+  A CoinGecko insight when the token has a coin id. Used only by the move explainer.
+
+---
+
+## What is not CoinGecko
+
+Wallet balances come from Solana RPC. A Jupiter quote comes from the Jupiter lite API. Those figures are cited to their own source.
